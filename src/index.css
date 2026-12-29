@@ -1,0 +1,113 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-display: 'Pacifico', cursive;
+    --font-hand: 'Dancing Script', cursive;
+    --font-script: 'Great Vibes', cursive;
+    --font-body: 'Poppins', sans-serif;
+    --font-round: 'Fredoka', sans-serif;
+    --font-fun: 'Baloo 2', sans-serif;
+    --font-serif: 'Playfair Display', serif;
+  }
+
+  html {
+    font-family: var(--font-body);
+    scroll-behavior: smooth;
+    background-color: #120826;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    overflow-x: hidden;
+    overscroll-behavior-y: none;
+  }
+}
+
+/* Custom rainbow text animation */
+.rainbow-text {
+  background: linear-gradient(
+    90deg,
+    #ff4d94 0%,
+    #ff9f1c 18%,
+    #ffe66d 35%,
+    #2ec4b6 52%,
+    #38bdf8 68%,
+    #a855f7 85%,
+    #ff4d94 100%
+  );
+  background-size: 240% 240%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: rainbowShift 6s ease infinite;
+}
+
+@keyframes rainbowShift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* Glossy glassmorphism surface */
+.glass-premium {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow:
+    0 20px 50px rgba(15, 10, 40, 0.22),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55);
+}
+
+/* Hide scrollbars cleanly inside compact horizontal nav docks */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 9px;
+}
+::-webkit-scrollbar-track {
+  background: #140a2a;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #ff4d94, #fbbf24, #38bdf8, #a855f7);
+  border-radius: 9999px;
+}
+
+/* Respect accessibility reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .rainbow-text,
+  .animate-bounce,
+  .animate-pulse,
+  .animate-spin,
+  .animate-float-slow,
+  .animate-pulse-glow {
+    animation: none !important;
+  }
+}
+
+body.reduce-motion * {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

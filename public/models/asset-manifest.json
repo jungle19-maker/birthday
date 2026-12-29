@@ -1,0 +1,137 @@
+{
+  "version": "1.0.0",
+  "project": "swapnil-birthday-3d",
+  "character": {
+    "id": "swapnil-boy",
+    "path": "/models/character/swapnil-boy.glb",
+    "status": "ready",
+    "triangles": 28804,
+    "sizeBytes": 1039972,
+    "required": true,
+    "license": "Original Project Asset",
+    "notes": "Rigged Draco GLB matching docs/CHARACTER_DESIGN_GUIDE.md and docs/references/*.",
+    "maxTriangles": 40000,
+    "variants": [
+      {
+        "id": "swapnil-lantern",
+        "path": "/models/character/swapnil-lantern.glb",
+        "triangles": 28320,
+        "sizeBytes": 1034820
+      },
+      {
+        "id": "swapnil-festive",
+        "path": "/models/character/swapnil-festive.glb",
+        "triangles": 27532,
+        "sizeBytes": 1022556
+      }
+    ],
+    "requiredAnimations": [
+      "idle_breathing",
+      "walking",
+      "running",
+      "waving",
+      "looking_surprised",
+      "looking_happy",
+      "pointing",
+      "dancing",
+      "clapping",
+      "cake_cutting",
+      "celebrating",
+      "blowing_candles"
+    ],
+    "requiredMorphTargets": ["blink", "smile", "surprised", "cheekPuff", "mouthFunnel"],
+    "references": [
+      "docs/references/swapnil-ref-01-portraits.jpg",
+      "docs/references/swapnil-ref-02-birthday-lantern.jpg",
+      "docs/references/swapnil-ref-03-pixar-style.png"
+    ]
+  },
+  "environments": [
+    {
+      "id": "birthday-room",
+      "path": "/models/environments/birthday-room.glb",
+      "status": "ready",
+      "triangles": 3540,
+      "sizeBytes": 126632,
+      "license": "Original Project Asset",
+      "namedNodes": ["Room_WoodFloor", "Room_OuterSkirt", "Room_Rug", "Room_BackWall", "Room_CakeTable", "Room_NeonHalo"]
+    },
+    {
+      "id": "magical-arch-stage",
+      "path": "/models/environments/magical-arch-stage.glb",
+      "status": "ready",
+      "triangles": 4352,
+      "sizeBytes": 194452,
+      "license": "Original Project Asset",
+      "namedNodes": ["Magic_GroundDisc", "Magic_InnerDais", "Magic_PortalArch", "Magic_ArchStar", "Magic_LampPost_0", "Magic_LampPost_1"]
+    }
+  ],
+  "props": [
+    {
+      "id": "balloons",
+      "path": "/models/props/balloons.glb",
+      "status": "ready",
+      "triangles": 2976,
+      "sizeBytes": 26252,
+      "license": "Original Project Asset",
+      "namedNodes": ["Balloon_Single", "Balloon_Cluster"]
+    },
+    {
+      "id": "birthday-cake",
+      "path": "/models/props/birthday-cake.glb",
+      "status": "ready",
+      "triangles": 9180,
+      "sizeBytes": 141864,
+      "license": "Original Project Asset",
+      "namedNodes": ["CakeStand", "Tier_Bottom", "Tier_Middle", "Tier_Top", "CakeSlice", "CakeTopper", "CakeKnife"]
+    },
+    {
+      "id": "candles",
+      "path": "/models/props/candles.glb",
+      "status": "ready",
+      "triangles": 3200,
+      "sizeBytes": 118276,
+      "license": "Original Project Asset",
+      "namedNodes": ["CandleAnchor_0", "CandleAnchor_1", "CandleAnchor_2", "CandleAnchor_3", "CandleAnchor_4", "FlameSocket_0", "FlameSocket_1", "FlameSocket_2", "FlameSocket_3", "FlameSocket_4"]
+    },
+    {
+      "id": "photo-frame",
+      "path": "/models/props/photo-frame.glb",
+      "status": "ready",
+      "triangles": 1738,
+      "sizeBytes": 173596,
+      "license": "Original Project Asset",
+      "namedNodes": ["Frame_Matte", "Frame_Back", "PhotoSurface"]
+    },
+    {
+      "id": "decorative-props",
+      "path": "/models/props/decorative-props.glb",
+      "status": "ready",
+      "triangles": 4655,
+      "sizeBytes": 279932,
+      "license": "Original Project Asset",
+      "namedNodes": ["GoldenLantern", "GiftBox_Square", "GiftLid_Square", "PaperLantern", "PartyHat", "BuntingGarland"]
+    }
+  ],
+  "textures": [
+    { "id": "particle-glow", "path": "/textures/particle-glow.webp", "sizeBytes": 2338, "resolution": "128x128" },
+    { "id": "bokeh-star", "path": "/textures/bokeh-star.webp", "sizeBytes": 2210, "resolution": "128x128" },
+    { "id": "wood-floor-albedo", "path": "/textures/wood-floor-albedo.webp", "sizeBytes": 5782, "resolution": "512x512" },
+    { "id": "wood-floor-roughness", "path": "/textures/wood-floor-roughness.webp", "sizeBytes": 7208, "resolution": "512x512" },
+    { "id": "frosting-normal", "path": "/textures/frosting-normal.webp", "sizeBytes": 4350, "resolution": "256x256" },
+    { "id": "fabric-weave", "path": "/textures/fabric-weave.webp", "sizeBytes": 754, "resolution": "256x256" }
+  ],
+  "decoders": {
+    "dracoPath": "/draco/",
+    "files": ["draco_decoder.js", "draco_decoder.wasm", "draco_wasm_wrapper.js"],
+    "license": "Apache-2.0 (Three.js / Google Draco)"
+  },
+  "existingMedia": {
+    "photosCount": 87,
+    "photoThumbnailsCount": 87,
+    "aiBackdropsCount": 3,
+    "stockVideosCount": 8,
+    "personalVideosCount": 5,
+    "audioTrack": "/media/audio/birthday-song.mp3"
+  }
+}
