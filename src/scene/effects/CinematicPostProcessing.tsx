@@ -1,6 +1,4 @@
 import React from 'react';
-import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing';
-import { ToneMappingMode } from 'postprocessing';
 
 export interface CinematicPostProcessingProps {
   enabled?: boolean;
@@ -9,29 +7,11 @@ export interface CinematicPostProcessingProps {
 }
 
 /**
- * Film-like post-processing pipeline: soft warm Bloom for candle flames, golden
- * lantern & fairy sparkles, subtle cinema Vignette, and single-pass ACES Filmic
- * tone mapping (Canvas gl.toneMapping should be NoToneMapping when enabled).
+ * Native WebGL ACES Filmic tone mapping + radial additive glow sprites are handled directly
+ * in Canvas and scene props so desktop & mobile WebGL2 maintain true MSAA and never drop FBO frames.
  */
-export const CinematicPostProcessing: React.FC<CinematicPostProcessingProps> = ({
-  enabled = true,
-  isLowPower = false,
-  bloomIntensity = 0.42,
-}) => {
-  if (!enabled || isLowPower) {
-    return null;
-  }
+export const CinematicPostProcessing: React.FC<CinematicPostProcessingProps> = React.memo(() => {
+  return null;
+});
 
-  return (
-    <EffectComposer enableNormalPass={false} multisampling={2}>
-      <Bloom
-        mipmapBlur
-        intensity={bloomIntensity}
-        luminanceThreshold={0.94}
-        luminanceSmoothing={0.38}
-      />
-      <Vignette eskil={false} offset={0.22} darkness={0.42} />
-      <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-    </EffectComposer>
-  );
-};
+CinematicPostProcessing.displayName = 'CinematicPostProcessing';

@@ -150,13 +150,14 @@ export const CandlesProp: React.FC<CandlesPropProps> = ({
                   <coneGeometry args={[0.032, 0.1, 10]} />
                   <meshBasicMaterial color="#ffffff" />
                 </mesh>
-                <sprite position={[0, 0.06, 0]} scale={[0.35, 0.35, 1]}>
+                <sprite position={[0, 0.06, 0]} scale={[0.42, 0.42, 1]}>
                   <spriteMaterial
                     map={glowTex}
                     color="#fde047"
                     transparent
-                    opacity={0.7}
+                    opacity={0.78}
                     depthWrite={false}
+                    blending={THREE.AdditiveBlending}
                   />
                 </sprite>
               </group>
@@ -187,10 +188,10 @@ export const CandlesProp: React.FC<CandlesPropProps> = ({
 
       <pointLight
         ref={lightRef}
-        position={[0, 1.95, 0]}
-        color="#fde047"
-        distance={5.5}
-        intensity={anyLit ? 2.2 : 0}
+        position={[0, 1.85, 0]}
+        color="#fde68a"
+        distance={6.0}
+        intensity={anyLit ? 2.5 : 0}
       />
     </group>
   );

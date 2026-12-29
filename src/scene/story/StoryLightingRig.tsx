@@ -4,26 +4,32 @@ import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 
 const BG_STOPS = [
-  new THREE.Color('#090d26'), // Scene 1: Twilight Adventure
-  new THREE.Color('#170b34'), // Scene 2: Warm Memory Gallery
-  new THREE.Color('#140724'), // Scene 3: Candlelit Cake
-  new THREE.Color('#1f073b'), // Scene 4: Dance Party
-  new THREE.Color('#15092b'), // Scene 5: Golden Finale
+  new THREE.Color('#090d26'), // Chapter 1: Arrival
+  new THREE.Color('#0d1236'), // Chapter 2: Playful Run
+  new THREE.Color('#170b34'), // Chapter 3: Portrait Promenade
+  new THREE.Color('#140724'), // Chapter 4: Candlelit Cake
+  new THREE.Color('#1f073b'), // Chapter 5: Dance Floor
+  new THREE.Color('#111640'), // Chapter 6: Starlight Bridge
+  new THREE.Color('#16092b'), // Chapter 7: Grand Finale
 ];
 
 const KEY_STOPS = [
   new THREE.Color('#e0f2fe'),
+  new THREE.Color('#bae6fd'),
   new THREE.Color('#fde68a'),
   new THREE.Color('#fef3c7'),
   new THREE.Color('#f472b6'),
+  new THREE.Color('#fde047'),
   new THREE.Color('#fffbeb'),
 ];
 
 const RIM_STOPS = [
   new THREE.Color('#fbbf24'),
+  new THREE.Color('#38bdf8'),
   new THREE.Color('#c084fc'),
   new THREE.Color('#fb923c'),
   new THREE.Color('#38bdf8'),
+  new THREE.Color('#fbbf24'),
   new THREE.Color('#fbbf24'),
 ];
 
@@ -55,16 +61,16 @@ export const StoryLightingRig: React.FC<{
       fogRef.current.color.copy(BG_STOPS[i0]).lerp(BG_STOPS[i0 + 1], t);
     }
 
-    // Track directional key near active story Z coordinate
-    const activeZ = THREE.MathUtils.lerp(-24, 6.4, p);
+    // Track directional key near active story Z coordinate (-33.6 -> +13.0)
+    const activeZ = THREE.MathUtils.lerp(-33.6, 13.0, p);
     if (keyRef.current) {
       tmpColor.copy(KEY_STOPS[i0]).lerp(KEY_STOPS[i0 + 1], t);
       keyRef.current.color.copy(tmpColor);
       keyRef.current.position.set(4, 7.5, activeZ + 5);
       keyRef.current.target.position.set(0, 0.8, activeZ);
       keyRef.current.target.updateMatrixWorld();
-      // Gently dim room key during candle-lighting moment in Scene 3
-      const candleDim = p >= 0.46 && p <= 0.60 ? 0.55 : 1.0;
+      // Gently dim room key during candle-lighting moment in Chapter 4
+      const candleDim = p >= 0.44 && p <= 0.57 ? 0.55 : 1.0;
       keyRef.current.intensity = 1.85 * candleDim;
     }
 
@@ -78,8 +84,8 @@ export const StoryLightingRig: React.FC<{
       fillRef.current.position.set(3.2, 2.4, activeZ + 2.8);
     }
 
-    // Animated Scene 4 Party Lights
-    const partyActive = p >= 0.62 && p <= 0.88;
+    // Animated Chapter 5 Dance-Floor Party Lights
+    const partyActive = p >= 0.59 && p <= 0.75;
     const elapsed = state.clock.elapsedTime;
     if (partySpot1.current) {
       partySpot1.current.intensity = partyActive ? 3.2 + Math.sin(elapsed * 5) * 1.1 : 0;
@@ -121,10 +127,12 @@ export const StoryLightingRig: React.FC<{
       <pointLight ref={partySpot1} position={[2.2, 3.2, 2.5]} intensity={0} color="#ff4d94" distance={10} />
       <pointLight ref={partySpot2} position={[-2.2, 3.0, 2.5]} intensity={0} color="#38bdf8" distance={10} />
 
-      <Environment resolution={128} environmentIntensity={0.82}>
-        <Lightformer form="circle" intensity={2.2} position={[0, 5, 2]} scale={4} color="#fff7ed" />
-        <Lightformer form="rect" intensity={1.4} position={[-5, 2, 0]} scale={[3, 6, 1]} color="#a855f7" />
-        <Lightformer form="rect" intensity={1.5} position={[5, 2, -2]} scale={[3, 6, 1]} color="#fbbf24" />
+      <Environment resolution={256} environmentIntensity={0.95}>
+        <Lightformer form="circle" intensity={2.6} position={[0, 5, 2]} scale={4} color="#fff7ed" />
+        <Lightformer form="circle" intensity={7.5} position={[0.42, 1.48, 2.5]} scale={0.18} color="#ffffff" />
+        <Lightformer form="circle" intensity={3.2} position={[1.4, 2.3, 3.8]} scale={0.48} color="#ffffff" />
+        <Lightformer form="rect" intensity={1.5} position={[-5, 2, 0]} scale={[3, 6, 1]} color="#a855f7" />
+        <Lightformer form="rect" intensity={1.6} position={[5, 2, -2]} scale={[3, 6, 1]} color="#fbbf24" />
       </Environment>
     </>
   );

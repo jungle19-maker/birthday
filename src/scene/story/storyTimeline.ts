@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { type CharacterAnimationState } from '../character/animationStates';
 
-export type StorySceneId = 1 | 2 | 3 | 4 | 5;
+export type StorySceneId = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export interface StoryKeyframe {
   progress: number;
@@ -23,11 +23,11 @@ export interface EvaluatedStoryFrame {
   charPos: THREE.Vector3;
   charRotY: number;
   animation: CharacterAnimationState;
-  cakeReveal: number; // 0..1 entrance scale/rise in Scene 3
-  litTargetCount: number; // 0..5 individual candle lighting in Scene 3
+  cakeReveal: number; // 0..1 entrance scale/rise in Scene 4 (Cake Terrace)
+  litTargetCount: number; // 0..5 individual candle lighting in Scene 4
   autoBlowProgress: boolean;
   confettiActive: boolean;
-  partyIntensity: number; // 0..1 in Scene 4
+  partyIntensity: number; // 0..1 in Scene 5 (Dance Floor)
 }
 
 export interface SceneMetadata {
@@ -43,122 +43,171 @@ export interface SceneMetadata {
 export const STORY_SCENES: SceneMetadata[] = [
   {
     id: 1,
-    tag: 'SCENE 01 • THE ADVENTURE',
+    tag: 'CHAPTER 01 • THE ARRIVAL',
     title: 'Into the Birthday Wonderland',
-    subtitle: 'Swapnil steps into a glowing 3 January celebration path.',
+    subtitle: 'Swapnil steps through the glowing twilight archway to begin his 3 January journey.',
     startProgress: 0.0,
-    endProgress: 0.2,
-    previewProgress: 0.1,
+    endProgress: 0.13,
+    previewProgress: 0.06,
   },
   {
     id: 2,
-    tag: 'SCENE 02 • MEMORIES',
-    title: 'Floating Moments in Time',
-    subtitle: 'Tap any floating 3D frame to relive Swapnil’s favorite memories.',
-    startProgress: 0.2,
-    endProgress: 0.42,
-    previewProgress: 0.31,
+    tag: 'CHAPTER 02 • PLAYFUL RUN',
+    title: 'Dashing Down Lantern Boulevard',
+    subtitle: 'Full of excitement, Swapnil sprints past glowing gifts and floating balloons!',
+    startProgress: 0.13,
+    endProgress: 0.27,
+    previewProgress: 0.2,
   },
   {
     id: 3,
-    tag: 'SCENE 03 • BIRTHDAY CAKE',
-    title: 'Make a 3 January Wish',
-    subtitle: 'Watch the candles glow one by one—blow them out & cut the cake!',
-    startProgress: 0.42,
-    endProgress: 0.65,
-    previewProgress: 0.54,
+    tag: 'CHAPTER 03 • PORTRAIT PROMENADE',
+    title: 'Moments Along the Golden Walk',
+    subtitle: 'Strolling beneath warm lanterns and curated snapshots from Swapnil’s favorite days.',
+    startProgress: 0.27,
+    endProgress: 0.42,
+    previewProgress: 0.34,
   },
   {
     id: 4,
-    tag: 'SCENE 04 • DANCE PARTY',
-    title: 'Celebrate & Groove!',
-    subtitle: 'Balloons, confetti, and party lights swirl around the dance floor.',
-    startProgress: 0.65,
-    endProgress: 0.84,
-    previewProgress: 0.74,
+    tag: 'CHAPTER 04 • BIRTHDAY CAKE',
+    title: 'Make a 3 January Wish',
+    subtitle: 'Watch the five candles glow one by one — blow them out and cut the cake!',
+    startProgress: 0.42,
+    endProgress: 0.59,
+    previewProgress: 0.51,
   },
   {
     id: 5,
-    tag: 'SCENE 05 • FINAL SURPRISE',
+    tag: 'CHAPTER 05 • DANCE FLOOR',
+    title: 'Celebrate & Groove!',
+    subtitle: 'Spinning party lights, dancing beats, and cheerful applause on the neon floor.',
+    startProgress: 0.59,
+    endProgress: 0.74,
+    previewProgress: 0.665,
+  },
+  {
+    id: 6,
+    tag: 'CHAPTER 06 • STARLIGHT BRIDGE',
+    title: 'Chasing Golden Skies',
+    subtitle: 'Swapnil crosses the shimmering starlight bridge toward the grand finale stage.',
+    startProgress: 0.74,
+    endProgress: 0.87,
+    previewProgress: 0.81,
+  },
+  {
+    id: 7,
+    tag: 'CHAPTER 07 • GRAND FINALE',
     title: 'HAPPY BIRTHDAY SWAPNIL!',
-    subtitle: 'Wishing you endless joy, bold adventures & unforgettable memories.',
-    startProgress: 0.84,
+    subtitle: 'Wishing you endless joy, bold adventures, and an unforgettable year ahead.',
+    startProgress: 0.87,
     endProgress: 1.0,
     previewProgress: 0.96,
   },
 ];
 
-// Desktop 16:9 / 16:10 wide cinematic keyframes along continuous +Z journey (-24 -> +6.4)
+// Desktop 16:9 / 16:10 wide cinematic keyframes along continuous +Z journey (-33.6 -> +13.0)
 export const DESKTOP_KEYFRAMES: StoryKeyframe[] = [
-  // Scene 1: Adventure entry (-24 -> -16)
+  // Chapter 1: Arrival under Twilight Archway (-33.6 -> -29.4)
   {
     progress: 0.0,
     scene: 1,
-    camPos: [1.1, 1.85, -18.2],
-    camLookAt: [0, 1.05, -22.6],
+    camPos: [1.05, 1.82, -28.4],
+    camLookAt: [0, 1.04, -33.2],
     fov: 44,
-    charPos: [0, 0, -23.4],
-    charRotY: 0,
-    animation: 'walking',
+    charPos: [0, 0, -33.6],
+    charRotY: 0.06,
+    animation: 'idle_breathing',
   },
   {
-    progress: 0.12,
+    progress: 0.055,
     scene: 1,
-    camPos: [-1.15, 1.82, -15.2],
-    camLookAt: [0, 1.02, -20.0],
-    fov: 44,
-    charPos: [0, 0, -19.6],
-    charRotY: 0.08,
-    animation: 'walking',
+    camPos: [-0.95, 1.78, -26.8],
+    camLookAt: [0, 1.06, -31.8],
+    fov: 43,
+    charPos: [0, 0, -31.8],
+    charRotY: -0.14,
+    animation: 'looking_surprised',
   },
   {
-    progress: 0.19,
+    progress: 0.11,
     scene: 1,
-    camPos: [-0.85, 1.78, -14.2],
-    camLookAt: [0.2, 1.02, -18.2],
+    camPos: [0.85, 1.76, -24.6],
+    camLookAt: [0, 1.04, -29.6],
     fov: 43,
-    charPos: [0, 0, -17.6],
-    charRotY: 0.22,
-    animation: 'pointing',
-  },
-
-  // Scene 2: Memories corridor (-12.2 -> -7.5) showing 4-6 rotating frames in layered parallax
-  {
-    progress: 0.24,
-    scene: 2,
-    camPos: [0.85, 1.85, -5.4],
-    camLookAt: [-0.2, 1.45, -10.8],
-    fov: 45,
-    charPos: [0.1, 0, -11.6],
-    charRotY: -0.22,
-    animation: 'walking',
-  },
-  {
-    progress: 0.32,
-    scene: 2,
-    camPos: [-0.85, 1.88, -4.6],
-    camLookAt: [0.15, 1.48, -10.8],
-    fov: 45,
-    charPos: [-0.1, 0, -10.2],
-    charRotY: 0.26,
-    animation: 'looking_happy',
-  },
-  {
-    progress: 0.4,
-    scene: 2,
-    camPos: [0.65, 1.78, -2.1],
-    camLookAt: [0, 1.32, -8.2],
-    fov: 43,
-    charPos: [0, 0, -7.2],
-    charRotY: -0.18,
+    charPos: [0, 0, -29.4],
+    charRotY: 0.1,
     animation: 'waving',
   },
 
-  // Scene 3: Birthday Cake terrace (boy at [-0.65, 0, -1.9], cake table at [0.85, 0, -1.55])
-  // Keep camera Z >= 2.2 so Scene 2 -> 3 transition never clips the cake side and candles/smoke stay inside top frame
+  // Chapter 2: Playful Run down Lantern & Balloon Boulevard (-29.4 -> -17.6)
   {
-    progress: 0.45,
+    progress: 0.155,
+    scene: 2,
+    camPos: [-1.25, 1.84, -21.6],
+    camLookAt: [0, 1.02, -26.5],
+    fov: 45,
+    charPos: [0, 0, -26.4],
+    charRotY: -0.05,
+    animation: 'running',
+  },
+  {
+    progress: 0.21,
+    scene: 2,
+    camPos: [1.3, 1.82, -17.2],
+    camLookAt: [0, 1.02, -22.2],
+    fov: 45,
+    charPos: [0, 0, -22.0],
+    charRotY: 0.08,
+    animation: 'running',
+  },
+  {
+    progress: 0.26,
+    scene: 2,
+    camPos: [-0.95, 1.76, -13.6],
+    camLookAt: [0.18, 1.05, -18.0],
+    fov: 43,
+    charPos: [0, 0, -17.8],
+    charRotY: 0.24,
+    animation: 'pointing',
+  },
+
+  // Chapter 3: Portrait Promenade (-16.2 -> -7.5)
+  {
+    progress: 0.305,
     scene: 3,
+    camPos: [0.9, 1.86, -8.8],
+    camLookAt: [-0.2, 1.44, -14.4],
+    fov: 45,
+    charPos: [0.12, 0, -14.8],
+    charRotY: -0.24,
+    animation: 'walking',
+  },
+  {
+    progress: 0.355,
+    scene: 3,
+    camPos: [-0.88, 1.88, -6.2],
+    camLookAt: [0.15, 1.48, -11.6],
+    fov: 45,
+    charPos: [-0.1, 0, -11.4],
+    charRotY: 0.28,
+    animation: 'looking_happy',
+  },
+  {
+    progress: 0.405,
+    scene: 3,
+    camPos: [0.65, 1.78, -2.8],
+    camLookAt: [0, 1.3, -8.0],
+    fov: 43,
+    charPos: [0, 0, -7.8],
+    charRotY: -0.16,
+    animation: 'waving',
+  },
+
+  // Chapter 4: Birthday Cake Terrace (boy at [-0.65, 0, -1.9], cake pedestal at [0.85, 0, -1.55])
+  {
+    progress: 0.445,
+    scene: 4,
     camPos: [-0.85, 1.86, 2.55],
     camLookAt: [0.12, 1.24, -1.65],
     fov: 43,
@@ -167,8 +216,8 @@ export const DESKTOP_KEYFRAMES: StoryKeyframe[] = [
     animation: 'looking_surprised',
   },
   {
-    progress: 0.53,
-    scene: 3,
+    progress: 0.495,
+    scene: 4,
     camPos: [0.15, 1.82, 2.65],
     camLookAt: [0.18, 1.26, -1.65],
     fov: 43,
@@ -177,8 +226,8 @@ export const DESKTOP_KEYFRAMES: StoryKeyframe[] = [
     animation: 'looking_happy',
   },
   {
-    progress: 0.58,
-    scene: 3,
+    progress: 0.54,
+    scene: 4,
     camPos: [0.42, 1.8, 2.55],
     camLookAt: [0.18, 1.28, -1.65],
     fov: 43,
@@ -187,8 +236,8 @@ export const DESKTOP_KEYFRAMES: StoryKeyframe[] = [
     animation: 'blowing_candles',
   },
   {
-    progress: 0.63,
-    scene: 3,
+    progress: 0.575,
+    scene: 4,
     camPos: [-0.25, 1.82, 2.65],
     camLookAt: [0.2, 1.22, -1.65],
     fov: 43,
@@ -197,31 +246,31 @@ export const DESKTOP_KEYFRAMES: StoryKeyframe[] = [
     animation: 'cake_cutting',
   },
 
-  // Scene 4: Dance Party (+2.5) with smooth orbital sweep around the dancing boy
+  // Chapter 5: Neon Dance Floor (center z = +2.5)
   {
-    progress: 0.69,
-    scene: 4,
-    camPos: [2.4, 1.72, 5.9],
+    progress: 0.625,
+    scene: 5,
+    camPos: [2.35, 1.72, 5.9],
     camLookAt: [0, 1.0, 2.5],
     fov: 44,
     charPos: [0, 0, 2.5],
-    charRotY: 0.25,
+    charRotY: 0.28,
     animation: 'dancing',
   },
   {
-    progress: 0.76,
-    scene: 4,
-    camPos: [-2.45, 1.78, 5.7],
+    progress: 0.68,
+    scene: 5,
+    camPos: [-2.4, 1.78, 5.75],
     camLookAt: [0, 1.0, 2.5],
     fov: 44,
     charPos: [0, 0, 2.5],
-    charRotY: -0.25,
+    charRotY: -0.28,
     animation: 'dancing',
   },
   {
-    progress: 0.82,
-    scene: 4,
-    camPos: [0.35, 1.65, 6.6],
+    progress: 0.725,
+    scene: 5,
+    camPos: [0.35, 1.66, 6.6],
     camLookAt: [0, 1.0, 2.5],
     fov: 42,
     charPos: [0, 0, 2.5],
@@ -229,34 +278,66 @@ export const DESKTOP_KEYFRAMES: StoryKeyframe[] = [
     animation: 'clapping',
   },
 
-  // Scene 5: Final Surprise (+2.5 -> +6.4 walking toward camera at +10.4)
+  // Chapter 6: Starlight Bridge (+4.4 -> +10.2)
   {
-    progress: 0.89,
-    scene: 5,
-    camPos: [0, 1.5, 9.2],
-    camLookAt: [0, 1.0, 4.8],
-    fov: 41,
-    charPos: [0, 0, 4.8],
+    progress: 0.765,
+    scene: 6,
+    camPos: [1.15, 1.82, 9.2],
+    camLookAt: [0, 1.04, 4.8],
+    fov: 44,
+    charPos: [0, 0, 4.9],
+    charRotY: 0.14,
+    animation: 'walking',
+  },
+  {
+    progress: 0.815,
+    scene: 6,
+    camPos: [-1.1, 1.78, 11.4],
+    camLookAt: [0.15, 1.18, 7.2],
+    fov: 44,
+    charPos: [0, 0, 7.2],
+    charRotY: -0.22,
+    animation: 'pointing',
+  },
+  {
+    progress: 0.855,
+    scene: 6,
+    camPos: [0.95, 1.76, 13.6],
+    camLookAt: [0, 1.04, 9.5],
+    fov: 44,
+    charPos: [0, 0, 9.6],
+    charRotY: 0.06,
+    animation: 'running',
+  },
+
+  // Chapter 7: Grand Finale Terrace (center z = +13.0)
+  {
+    progress: 0.90,
+    scene: 7,
+    camPos: [0.2, 1.56, 15.8],
+    camLookAt: [0, 1.02, 11.4],
+    fov: 42,
+    charPos: [0, 0, 11.5],
     charRotY: 0,
     animation: 'walking',
   },
   {
-    progress: 0.95,
-    scene: 5,
-    camPos: [0, 1.45, 10.3],
-    camLookAt: [0, 1.06, 6.4],
+    progress: 0.945,
+    scene: 7,
+    camPos: [0, 1.48, 17.0],
+    camLookAt: [0, 1.06, 13.0],
     fov: 40,
-    charPos: [0, 0, 6.4],
+    charPos: [0, 0, 13.0],
     charRotY: 0,
     animation: 'celebrating',
   },
   {
     progress: 1.0,
-    scene: 5,
-    camPos: [0, 1.45, 10.5],
-    camLookAt: [0, 1.08, 6.4],
+    scene: 7,
+    camPos: [0, 1.48, 17.2],
+    camLookAt: [0, 1.08, 13.0],
     fov: 40,
-    charPos: [0, 0, 6.4],
+    charPos: [0, 0, 13.0],
     charRotY: 0,
     animation: 'waving',
   },
@@ -267,28 +348,36 @@ export const MOBILE_KEYFRAMES: StoryKeyframe[] = DESKTOP_KEYFRAMES.map((kf) => {
   const dx = kf.camPos[0] * 0.45;
   let extraZ = 1.65;
   let extraY = 0.2;
+  let lookX = kf.camLookAt[0] * 0.5;
   let lookY = kf.camLookAt[1] + 0.14;
 
   if (kf.scene === 1) {
-    extraZ = 1.2;
+    extraZ = 1.3;
   } else if (kf.scene === 2) {
-    extraZ = 1.95;
+    extraZ = 1.55;
+    extraY = 0.24;
   } else if (kf.scene === 3) {
-    // Frame boy, gifts, and cake vertically/centered on narrow portrait screens
-    extraZ = 2.6;
-    extraY = 0.48;
-    lookY = 1.05;
+    extraZ = 2.0;
   } else if (kf.scene === 4) {
-    extraZ = 1.9;
+    // Pull back slightly & center horizontally between boy (-0.65) and cake table (+0.85) on portrait screens
+    extraZ = 3.25;
+    extraY = 0.52;
+    lookX = 0.12;
+    lookY = 1.04;
   } else if (kf.scene === 5) {
-    extraZ = 1.75;
-    lookY = 1.15;
+    extraZ = 1.9;
+  } else if (kf.scene === 6) {
+    extraZ = 1.65;
+    extraY = 0.24;
+  } else if (kf.scene === 7) {
+    extraZ = 1.95;
+    lookY = 1.12;
   }
 
   return {
     ...kf,
     camPos: [dx, kf.camPos[1] + extraY, kf.camPos[2] + extraZ],
-    camLookAt: [kf.camLookAt[0] * 0.5, lookY, kf.camLookAt[2]],
+    camLookAt: [lookX, lookY, kf.camLookAt[2]],
     fov: Math.min(54, kf.fov + 11),
   };
 });
@@ -340,16 +429,16 @@ export function evaluateStoryFrame(
     STORY_SCENES.find((s) => progress >= s.startProgress && progress < s.endProgress) ??
     STORY_SCENES[STORY_SCENES.length - 1];
 
-  // Scene 3 synchronized cake reveal & sequential 5-candle lighting
-  const cakeReveal = Math.min(1, Math.max(0, (progress - 0.41) / 0.06));
-  const candleWindow = Math.min(1, Math.max(0, (progress - 0.47) / 0.07));
+  // Chapter 4 synchronized cake reveal & sequential 5-candle lighting
+  const cakeReveal = Math.min(1, Math.max(0, (progress - 0.41) / 0.05));
+  const candleWindow = Math.min(1, Math.max(0, (progress - 0.455) / 0.065));
   const litTargetCount = Math.min(5, Math.floor(candleWindow * 5.4));
-  const autoBlowProgress = progress >= 0.575;
+  const autoBlowProgress = progress >= 0.535;
   const partyIntensity =
-    progress >= 0.65 && progress <= 0.85
-      ? Math.sin(((progress - 0.65) / 0.2) * Math.PI)
+    progress >= 0.59 && progress <= 0.74
+      ? Math.sin(((progress - 0.59) / 0.15) * Math.PI)
       : 0;
-  const confettiActive = progress >= 0.62;
+  const confettiActive = progress >= 0.57;
 
   return {
     progress,

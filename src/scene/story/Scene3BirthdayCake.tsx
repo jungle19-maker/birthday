@@ -63,7 +63,7 @@ export const Scene3BirthdayCake: React.FC<Scene3BirthdayCakeProps> = ({
         {/* Detailed Birthday Cake + 5 Individual Candles + Smoke */}
         {cakeReveal > 0.02 && (
           <BirthdayCakeProp
-            position={[0, 0.94 + riseOffset, 0]}
+            position={[0, 0.965 + riseOffset, 0]}
             scale={easedScale}
             cakeCut={cakeCut}
             onClick={onCutCake}

@@ -31,6 +31,8 @@ import {
 } from './props/DecorativeProps';
 
 export const CharacterAssetHarness: React.FC = () => {
+  const focusMode = new URLSearchParams(window.location.search).get('focus');
+  const isFaceFocus = focusMode === 'face';
   const initialAnim = (() => {
     const raw = new URLSearchParams(window.location.search).get('anim');
     return CHARACTER_ANIMATION_STATES.includes(raw as CharacterAnimationState)
@@ -87,13 +89,6 @@ export const CharacterAssetHarness: React.FC = () => {
     setLastCompleted(`${state} completed`);
   }, []);
 
-  const handleSelectVariant = (path: string) => {
-    if (modelUrl.startsWith('blob:')) URL.revokeObjectURL(modelUrl);
-    setMissingPath(null);
-    setRigReport(null);
-    setModelUrl(path);
-  };
-
   return (
     <div className="flex h-[100dvh] w-screen flex-col lg:flex-row bg-[#0d071b] text-white overflow-hidden font-poppins">
       {/* 3D Viewport */}
@@ -115,8 +110,11 @@ export const CharacterAssetHarness: React.FC = () => {
         >
           <Canvas
             shadows="soft"
-            dpr={[1, 1.5]}
-            camera={{ position: [0, 1.8, 5.4], fov: 42 }}
+            dpr={[1, 2]}
+            camera={{
+              position: isFaceFocus ? [0.06, 1.12, 1.06] : [0, 1.8, 5.4],
+              fov: isFaceFocus ? 34 : 42,
+            }}
             gl={{
               antialias: true,
               powerPreference: 'high-performance',
@@ -124,7 +122,7 @@ export const CharacterAssetHarness: React.FC = () => {
               toneMappingExposure: 1.05,
             }}
           >
-            <LightingPresets preset={lighting} shadows shadowMapSize={1024} />
+            <LightingPresets preset={lighting} shadows shadowMapSize={2048} />
 
             <Suspense fallback={null}>
               {envMode === 'room' ? <BirthdayRoom /> : <MagicalEnvironment />}
@@ -173,10 +171,10 @@ export const CharacterAssetHarness: React.FC = () => {
             </Suspense>
 
             <OrbitControls
-              target={[0, 0.85, 0]}
+              target={isFaceFocus ? [0, 1.07, 0.35] : [0, 0.85, 0]}
               enableDamping
               dampingFactor={0.08}
-              minDistance={2.2}
+              minDistance={0.45}
               maxDistance={10}
               maxPolarAngle={Math.PI / 2 - 0.03}
             />
@@ -206,27 +204,6 @@ export const CharacterAssetHarness: React.FC = () => {
               Load Local .glb
               <input type="file" accept=".glb,.gltf" onChange={handleLocalGlb} className="hidden" />
             </label>
-          </div>
-
-          <div className="grid grid-cols-3 gap-1.5">
-            {[
-              { label: 'Hero Hoodie', path: CHARACTER_ASSET_SPEC.variants.boy },
-              { label: 'Lantern Coat', path: CHARACTER_ASSET_SPEC.variants.lantern },
-              { label: 'Festive Vest', path: CHARACTER_ASSET_SPEC.variants.festive },
-            ].map((v) => (
-              <button
-                key={v.path}
-                type="button"
-                onClick={() => handleSelectVariant(v.path)}
-                className={`rounded-lg px-2 py-1.5 text-[11px] border transition ${
-                  modelUrl === v.path
-                    ? 'bg-amber-400 text-slate-950 border-amber-200 font-semibold'
-                    : 'bg-white/5 text-slate-200 border-white/10 hover:bg-white/10'
-                }`}
-              >
-                {v.label}
-              </button>
-            ))}
           </div>
 
           {missingPath && (

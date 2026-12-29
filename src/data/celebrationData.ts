@@ -1,8 +1,4 @@
-import {
-  GENERATED_PERSONAL_VIDEOS,
-  GENERATED_PHOTOS,
-  type GeneratedPhoto,
-} from './generatedMedia';
+import { GENERATED_PHOTOS, type GeneratedPhoto } from './generatedMedia';
 
 export type PhotoChapter = 'adventures' | 'portraits' | 'festive';
 
@@ -181,26 +177,4 @@ export const CURATED_PHOTOS: CuratedPhoto[] = GENERATED_PHOTOS.map((photo, index
   };
 });
 
-export interface PersonalVideoReel {
-  id: string;
-  title: string;
-  subtitle: string;
-  src: string;
-  posterPhoto?: string;
-}
 
-const PERSONAL_TITLES = [
-  { title: 'Midnight Riders Crew', subtitle: 'Winter night bike ride with the squad' },
-  { title: 'City Night Lights Ride', subtitle: 'Cruising brightly lit streets together' },
-  { title: 'Headlights & Laughter', subtitle: 'Evening highway vibes & good company' },
-  { title: 'Evening Cruise Memories', subtitle: 'Friends on the road — unforgettable night' },
-  { title: 'Campus Walk Smile', subtitle: 'Golden hour stroll & candid turn-back smile' },
-];
-
-export const PERSONAL_VIDEO_REELS: PersonalVideoReel[] = GENERATED_PERSONAL_VIDEOS.map((clip, i) => ({
-  id: clip.id,
-  title: PERSONAL_TITLES[i]?.title ?? `Swapnil Moment #${i + 1}`,
-  subtitle: PERSONAL_TITLES[i]?.subtitle ?? 'Genuine personal video memory',
-  src: clip.src,
-  posterPhoto: CURATED_PHOTOS[(i * 11 + 2) % CURATED_PHOTOS.length]?.thumbSrc,
-}));

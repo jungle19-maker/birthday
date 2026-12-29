@@ -248,6 +248,28 @@ async function main() {
       assert.equal(report.isCompleteRig, true, `Expected complete rig in ${path.basename(p)}`);
       assert.equal(report.foundClips.length, 12, `Expected 12 clips in ${path.basename(p)}`);
       assert.deepEqual(report.foundMorphTargets, ['blink', 'cheekPuff', 'mouthFunnel', 'smile', 'surprised'], `Expected all 5 morph targets in ${path.basename(p)}`);
+
+      // Verify smooth, anatomically clamped head & neck movement across extreme gaze changes & idle look-around
+      const headBone = realGlb.scene.getObjectByName(report.headBoneName);
+      const neckBone = realGlb.scene.getObjectByName(report.neckBoneName);
+      assert.ok(headBone && neckBone, 'Missing Head or Neck bone on real GLB');
+      ctrl.play('idle_breathing', { forceRestart: true });
+      const headE = new THREE.Euler();
+      const neckE = new THREE.Euler();
+      let prevHeadY = 0;
+      for (let i = 0; i < 180; i++) {
+        ctrl.setLookTarget(i < 60 ? 0 : i < 120 ? 1 : -1, i < 120 ? 0.8 : -0.8);
+        ctrl.update(0.03);
+        headE.setFromQuaternion(headBone.quaternion, 'YXZ');
+        neckE.setFromQuaternion(neckBone.quaternion, 'YXZ');
+        assert.ok(Math.abs(headE.y) <= 0.53 && Math.abs(headE.x) <= 0.39, `Head angle exceeded safe clamp: ${headE.y.toFixed(3)}, ${headE.x.toFixed(3)}`);
+        assert.ok(Math.abs(neckE.y) <= 0.37 && Math.abs(neckE.x) <= 0.35, `Neck angle exceeded safe clamp: ${neckE.y.toFixed(3)}, ${neckE.x.toFixed(3)}`);
+        if (i > 2) {
+          const stepDelta = Math.abs(headE.y - prevHeadY);
+          assert.ok(stepDelta < 0.08, `Head snap detected (${stepDelta.toFixed(4)} rad at step ${i})`);
+        }
+        prevHeadY = headE.y;
+      }
       ctrl.dispose();
     }
   } else {

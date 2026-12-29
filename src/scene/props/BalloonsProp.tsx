@@ -35,16 +35,20 @@ export const BalloonsProp: React.FC<{
       const clone = template.clone(true);
       const bodyMat = new THREE.MeshPhysicalMaterial({
         color: spec.color,
-        roughness: 0.09,
-        metalness: 0.05,
+        roughness: 0.08,
+        metalness: 0.04,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.06,
+        clearcoatRoughness: 0.04,
+        sheen: 0.35,
+        sheenColor: new THREE.Color('#ffffff'),
+        iridescence: 0.22,
+        iridescenceIOR: 1.32,
       });
 
       clone.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
           const mesh = obj as THREE.Mesh;
-          mesh.castShadow = true;
+          mesh.castShadow = mesh.name !== 'Balloon_Ribbon';
           if (mesh.name === 'Balloon_Body' || mesh.name === 'Balloon_Knot') {
             mesh.material = bodyMat;
           }
@@ -66,10 +70,15 @@ export const BalloonsProp: React.FC<{
     groupRef.current.children.forEach((child, idx) => {
       const spec = items[idx];
       if (!spec) return;
-      const spd = spec.speed ?? 0.9;
+      const spd = spec.speed ?? 0.85;
       const ph = spec.phase ?? idx * 1.1;
+      // Natural buoyant air drift along X/Y/Z + gentle pendulum sway
+      child.position.x = spec.position[0] + Math.sin(t * spd * 0.55 + ph) * 0.065;
       child.position.y = spec.position[1] + Math.sin(t * spd + ph) * 0.16;
-      child.rotation.z = Math.sin(t * 0.75 + ph) * 0.07;
+      child.position.z = spec.position[2] + Math.cos(t * spd * 0.45 + ph) * 0.045;
+      child.rotation.z = Math.sin(t * 0.72 + ph) * 0.075;
+      child.rotation.x = Math.cos(t * 0.58 + ph) * 0.045;
+      child.rotation.y = Math.sin(t * 0.35 + ph) * 0.18;
     });
   });
 

@@ -6,9 +6,11 @@ import { BoyCharacter } from '../character/BoyCharacter';
 import { type CharacterAnimationState } from '../character/animationStates';
 import { type FloatingPhotoFrameItem } from '../props/FloatingPhotoFrames';
 import { Scene1Adventure } from './Scene1Adventure';
+import { Scene2PlayfulRun } from './Scene2PlayfulRun';
 import { Scene2Memories } from './Scene2Memories';
 import { Scene3BirthdayCake } from './Scene3BirthdayCake';
 import { Scene4DanceParty } from './Scene4DanceParty';
+import { Scene6StarlightBridge } from './Scene6StarlightBridge';
 import { Scene5FinalSurprise } from './Scene5FinalSurprise';
 import { StoryLightingRig } from './StoryLightingRig';
 import { evaluateStoryFrame, STORY_SCENES, type StorySceneId } from './storyTimeline';
@@ -54,7 +56,7 @@ function IndividualSceneStage({
     const damp = 1 - Math.exp(-5 * Math.min(delta, 0.05));
     let targetPos = evaluated.camPos;
 
-    if (sceneId === 4) {
+    if (sceneId === 5) {
       const orbit = state.clock.elapsedTime * 0.45;
       const radius = isPortrait ? 5.2 : 3.6;
       targetPos = new THREE.Vector3(
@@ -90,8 +92,9 @@ function IndividualSceneStage({
         </group>
 
         {sceneId === 1 && <Scene1Adventure />}
-        {sceneId === 2 && <Scene2Memories isPortrait={isPortrait} onSelectPhoto={onSelectPhoto} />}
-        {sceneId === 3 && (
+        {sceneId === 2 && <Scene2PlayfulRun />}
+        {sceneId === 3 && <Scene2Memories isPortrait={isPortrait} onSelectPhoto={onSelectPhoto} />}
+        {sceneId === 4 && (
           <Scene3BirthdayCake
             cakeReveal={1}
             litStates={candlesLit}
@@ -100,8 +103,9 @@ function IndividualSceneStage({
             onCutCake={onCutCake}
           />
         )}
-        {sceneId === 4 && <Scene4DanceParty confettiActive />}
-        {sceneId === 5 && <Scene5FinalSurprise confettiActive />}
+        {sceneId === 5 && <Scene4DanceParty confettiActive />}
+        {sceneId === 6 && <Scene6StarlightBridge />}
+        {sceneId === 7 && <Scene5FinalSurprise confettiActive />}
       </Suspense>
     </>
   );
@@ -110,7 +114,7 @@ function IndividualSceneStage({
 export const StorySceneTestHarness: React.FC = () => {
   const initialScene = (() => {
     const raw = Number(new URLSearchParams(window.location.search).get('scene'));
-    return raw >= 1 && raw <= 5 ? (raw as StorySceneId) : 1;
+    return raw >= 1 && raw <= 7 ? (raw as StorySceneId) : 1;
   })();
 
   const [sceneId, setSceneId] = useState<StorySceneId>(initialScene);
@@ -185,7 +189,7 @@ export const StorySceneTestHarness: React.FC = () => {
           ))}
         </div>
 
-        {sceneId === 3 && (
+        {sceneId === 4 && (
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
@@ -222,7 +226,7 @@ export const StorySceneTestHarness: React.FC = () => {
         )}
       </div>
 
-      {sceneId === 5 && (
+      {sceneId === 7 && (
         <div className="pointer-events-none fixed inset-x-0 bottom-10 z-20 px-4 text-center">
           <h1 className="font-fredoka text-3xl sm:text-5xl font-bold rainbow-text drop-shadow-lg">
             HAPPY BIRTHDAY SWAPNIL!

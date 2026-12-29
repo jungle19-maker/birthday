@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Volume2, VolumeX } from 'lucide-react';
 import * as THREE from 'three';
+import { PalaceCurtainIntro } from '../components/PalaceCurtainIntro';
 import { WebGLErrorBoundary } from '../components/shared/WebGLErrorBoundary';
 import { type CharacterRigReport } from '../scene/character/BoyCharacterController';
 import { IntroScene3D, type IntroStoryBeat } from '../scene/scenes/IntroScene3D';
@@ -23,6 +24,9 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
   isLowPower,
 }) => {
   const [beat, setBeat] = useState<IntroStoryBeat>(reducedMotion ? 'ready' : 'entering');
+  const [curtainOpened, setCurtainOpened] = useState(reducedMotion);
+  const [voiceUnlocked, setVoiceUnlocked] = useState(false);
+  const [photoCaption, setPhotoCaption] = useState<string | null>(null);
   const [celebrating, setCelebrating] = useState(false);
   const [fadingOut, setFadingOut] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -37,8 +41,40 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
     return () => {
       if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current);
       if (fadeTimerRef.current !== null) window.clearTimeout(fadeTimerRef.current);
+      soundEngine.stopVoiceIntro();
     };
   }, []);
+
+  // Attempt deep male royal narrator voiceover as the dark palace curtains open;
+  // if browser autoplay requires a gesture, unlock cleanly on first tap anywhere.
+  useEffect(() => {
+    if (reducedMotion) return;
+    let cancelled = false;
+
+    const tryStartNarrator = async () => {
+      const ok = await soundEngine.playVoiceIntro();
+      if (!cancelled && ok) {
+        setVoiceUnlocked(true);
+      }
+    };
+
+    const timer = window.setTimeout(() => {
+      void tryStartNarrator();
+    }, 200);
+
+    const onFirstGesture = () => {
+      void tryStartNarrator();
+    };
+    window.addEventListener('pointerdown', onFirstGesture, { once: true, passive: true });
+    window.addEventListener('touchstart', onFirstGesture, { once: true, passive: true });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      window.removeEventListener('pointerdown', onFirstGesture);
+      window.removeEventListener('touchstart', onFirstGesture);
+    };
+  }, [reducedMotion]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (isLowPower || reducedMotion) return;
@@ -61,9 +97,20 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
     }
   }, []);
 
+  const handleCurtainOpened = useCallback(() => {
+    setCurtainOpened(true);
+  }, []);
+
+  const handleUnlockVoice = useCallback(() => {
+    void soundEngine.playVoiceIntro().then((ok) => {
+      if (ok) setVoiceUnlocked(true);
+    });
+  }, []);
+
   const handleEnterClick = () => {
     if (celebrating) return;
     setCelebrating(true);
+    soundEngine.stopVoiceIntro();
     if (!muted) {
       soundEngine.startMusic();
       soundEngine.playUnwrap();
@@ -86,22 +133,17 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
     setMuted((prev) => !prev);
   };
 
-  const showDateBadge = true;
-  const showMainTitle =
-    beat === 'looking_around' ||
-    beat === 'noticing' ||
-    beat === 'waving' ||
-    beat === 'pointing' ||
-    beat === 'ready' ||
-    beat === 'celebrating' ||
-    reducedMotion;
+  const showDateBadge = curtainOpened || reducedMotion;
+  const showMainTitle = curtainOpened || reducedMotion;
   const showSubtitle =
-    beat === 'noticing' ||
-    beat === 'waving' ||
-    beat === 'pointing' ||
-    beat === 'ready' ||
-    beat === 'celebrating' ||
-    reducedMotion;
+    curtainOpened &&
+    (beat === 'looking_photos' ||
+      beat === 'approaching_cake' ||
+      beat === 'interacting_cake' ||
+      beat === 'waving' ||
+      beat === 'ready' ||
+      beat === 'celebrating' ||
+      reducedMotion);
 
   return (
     <div
@@ -112,7 +154,7 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
         pointerLookRef.current.x = (touch.clientX / window.innerWidth) * 2 - 1;
         pointerLookRef.current.y = -((touch.clientY / window.innerHeight) * 2 - 1);
       }}
-      className="relative h-[100dvh] w-full overflow-hidden bg-[#120826] text-white select-none touch-none"
+      className="relative h-[100dvh] w-full overflow-hidden bg-[#090e26] text-white select-none touch-none"
     >
       {/* Full-Screen 3D Introduction Canvas */}
       <div className="absolute inset-0">
@@ -128,15 +170,15 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
           }
         >
           <Canvas
-            shadows={!isLowPower}
-            dpr={isLowPower ? [1, 1.25] : [1, 1.5]}
-            camera={{ position: [0.30, 1.44, 3.05], fov: 38, near: 0.1, far: 60 }}
+            shadows={!isLowPower ? 'soft' : true}
+            dpr={isLowPower ? [1, 1.35] : [1, 2]}
+            camera={{ position: [-0.2, 1.55, 3.85], fov: 40, near: 0.1, far: 60 }}
             frameloop={!isPageVisible ? 'demand' : 'always'}
             gl={{
               antialias: true,
               powerPreference: 'high-performance',
-              toneMapping: !reducedMotion && !isLowPower ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping,
-              toneMappingExposure: 1.06,
+              toneMapping: THREE.ACESFilmicToneMapping,
+              toneMappingExposure: 1.08,
             }}
           >
             <IntroScene3D
@@ -145,6 +187,7 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
               isLowPower={isLowPower}
               pointerLookRef={pointerLookRef}
               onBeatChange={handleBeatChange}
+              onSelectPhotoCaption={setPhotoCaption}
               onMissingCharacter={handleMissingCharacter}
               onRigReport={handleRigReport}
             />
@@ -215,30 +258,53 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
         </AnimatePresence>
       </header>
 
-      {/* Bottom Primary CTA */}
+      {/* Bottom Interactive Caption & Primary CTA */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <AnimatePresence>
+          {photoCaption && (
+            <motion.p
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              className="rounded-full border border-amber-300/35 bg-slate-950/75 px-4 py-1 text-xs font-medium text-amber-200 backdrop-blur-md"
+            >
+              {photoCaption}
+            </motion.p>
+          )}
+        </AnimatePresence>
         {missingCharPath && !rigReady && (
           <p className="rounded-full border border-amber-300/30 bg-slate-950/70 px-3 py-1 text-[10px] sm:text-[11px] text-amber-200/90 backdrop-blur-md">
             Awaiting character GLB: <code>{missingCharPath}</code>
           </p>
         )}
-        <motion.button
-          type="button"
-          onClick={handleEnterClick}
-          disabled={celebrating}
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.45 }}
-          whileHover={{ scale: celebrating ? 1 : 1.05 }}
-          whileTap={{ scale: celebrating ? 1 : 0.96 }}
-          className="pointer-events-auto animate-pulse-glow group relative inline-flex items-center gap-3 overflow-hidden rounded-full bg-gradient-to-r from-pink-500 via-amber-400 to-sky-400 p-[2px] shadow-[0_14px_40px_rgba(236,72,153,0.45)] disabled:opacity-90"
-        >
-          <span className="flex items-center gap-2.5 rounded-full bg-[#130829]/90 px-5 py-3 sm:px-9 sm:py-3.5 font-baloo text-sm sm:text-lg font-bold tracking-wider text-white transition-colors duration-300 group-hover:bg-transparent group-hover:text-slate-950">
-            <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 text-amber-300 transition-colors group-hover:text-slate-950" />
-            <span>{celebrating ? 'STARTING 3D MOVIE...' : 'ENTER THE CELEBRATION'}</span>
-          </span>
-        </motion.button>
+        {(curtainOpened || reducedMotion) && (
+          <motion.button
+            type="button"
+            onClick={handleEnterClick}
+            disabled={celebrating}
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.25 }}
+            whileHover={{ scale: celebrating ? 1 : 1.05 }}
+            whileTap={{ scale: celebrating ? 1 : 0.96 }}
+            className="pointer-events-auto animate-pulse-glow group relative inline-flex items-center gap-3 overflow-hidden rounded-full bg-gradient-to-r from-pink-500 via-amber-400 to-sky-400 p-[2px] shadow-[0_14px_40px_rgba(236,72,153,0.45)] disabled:opacity-90"
+          >
+            <span className="flex items-center gap-2.5 rounded-full bg-[#130829]/90 px-5 py-3 sm:px-9 sm:py-3.5 font-baloo text-sm sm:text-lg font-bold tracking-wider text-white transition-colors duration-300 group-hover:bg-transparent group-hover:text-slate-950">
+              <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 text-amber-300 transition-colors group-hover:text-slate-950" />
+              <span>{celebrating ? 'STARTING 3D MOVIE...' : 'ENTER THE CELEBRATION'}</span>
+            </span>
+          </motion.button>
+        )}
       </div>
+
+      {/* Opening Palace Curtain + Golden Particles + Deep Male Voiceover Sequence */}
+      <PalaceCurtainIntro
+        reducedMotion={reducedMotion}
+        voiceUnlocked={voiceUnlocked}
+        isMuted={muted}
+        onUnlockVoice={handleUnlockVoice}
+        onCurtainOpened={handleCurtainOpened}
+      />
 
       {/* Smooth Cinematic Dissolve Overlay into /celebration */}
       <AnimatePresence>

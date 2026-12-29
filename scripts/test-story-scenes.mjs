@@ -24,7 +24,7 @@ async function main() {
   try {
     const { DESKTOP_KEYFRAMES, MOBILE_KEYFRAMES, STORY_SCENES, evaluateStoryFrame } = mod;
 
-    assert.equal(STORY_SCENES.length, 5, 'Expected 5 continuous scenes');
+    assert.equal(STORY_SCENES.length, 7, 'Expected 7 continuous journey scenes');
     assert.equal(DESKTOP_KEYFRAMES.length, MOBILE_KEYFRAMES.length);
 
     // Verify monotonic progress in keyframes
@@ -53,9 +53,11 @@ async function main() {
       seenScenes.add(desk.scene);
     }
 
-    assert.deepEqual([...seenScenes].sort(), [1, 2, 3, 4, 5], 'All 5 scenes must be reachable');
+    assert.deepEqual([...seenScenes].sort(), [1, 2, 3, 4, 5, 6, 7], 'All 7 scenes must be reachable');
     for (const reqAnim of [
+      'idle_breathing',
       'walking',
+      'running',
       'pointing',
       'looking_happy',
       'waving',
@@ -69,18 +71,18 @@ async function main() {
       assert.ok(seenAnimations.has(reqAnim), `Missing timeline animation beat: ${reqAnim}`);
     }
 
-    // Verify Scene 3 cake reveal & sequential 5-candle lighting
-    const preCake = evaluateStoryFrame(0.4, false);
-    const midCake = evaluateStoryFrame(0.5, false);
-    const allLit = evaluateStoryFrame(0.545, false);
-    const blown = evaluateStoryFrame(0.585, false);
+    // Verify Chapter 4 cake reveal & sequential 5-candle lighting
+    const preCake = evaluateStoryFrame(0.39, false);
+    const midCake = evaluateStoryFrame(0.49, false);
+    const allLit = evaluateStoryFrame(0.525, false);
+    const blown = evaluateStoryFrame(0.545, false);
     assert.equal(preCake.cakeReveal, 0);
     assert.ok(midCake.cakeReveal > 0.9 && midCake.litTargetCount >= 2 && midCake.litTargetCount < 5);
     assert.equal(allLit.litTargetCount, 5);
     assert.equal(allLit.autoBlowProgress, false);
     assert.equal(blown.autoBlowProgress, true);
 
-    console.log('[TIMELINE OK] All 5 scenes, 101 desktop/mobile camera samples, sequential candles & animations verified.');
+    console.log('[TIMELINE OK] All 7 journey chapters, 12 skeletal animations, 101 desktop/mobile camera samples & sequential candles verified.');
   } finally {
     await fs.rm(TMP_BUNDLE, { force: true }).catch(() => {});
   }

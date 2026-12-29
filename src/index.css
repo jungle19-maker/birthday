@@ -7,10 +7,10 @@
     --font-display: 'Pacifico', cursive;
     --font-hand: 'Dancing Script', cursive;
     --font-script: 'Great Vibes', cursive;
-    --font-body: 'Poppins', sans-serif;
-    --font-round: 'Fredoka', sans-serif;
-    --font-fun: 'Baloo 2', sans-serif;
-    --font-serif: 'Playfair Display', serif;
+    --font-body: 'Poppins', 'Noto Sans Devanagari', sans-serif;
+    --font-round: 'Fredoka', 'Noto Sans Devanagari', sans-serif;
+    --font-fun: 'Baloo 2', 'Noto Sans Devanagari', sans-serif;
+    --font-hindi: 'Noto Sans Devanagari', 'Poppins', sans-serif;
   }
 
   html {

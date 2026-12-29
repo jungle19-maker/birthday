@@ -117,31 +117,31 @@ function createRoundedBoxGeometry(w, h, d, radius = 0.05, smoothness = 3) {
 }
 
 function buildBalloonGeometry() {
-  // Realistic rounded teardrop balloon silhouette via LatheGeometry
+  // Plumper, movie-quality teardrop balloon silhouette with soft shoulder curve & pinched neck
   const pts = [
-    new THREE.Vector2(0.001, -0.44),
-    new THREE.Vector2(0.045, -0.43),
-    new THREE.Vector2(0.03, -0.39),
-    new THREE.Vector2(0.11, -0.34),
-    new THREE.Vector2(0.24, -0.2),
-    new THREE.Vector2(0.35, 0.02),
-    new THREE.Vector2(0.37, 0.19),
-    new THREE.Vector2(0.31, 0.34),
-    new THREE.Vector2(0.18, 0.44),
-    new THREE.Vector2(0.001, 0.47),
+    new THREE.Vector2(0.001, -0.46),
+    new THREE.Vector2(0.052, -0.45),
+    new THREE.Vector2(0.028, -0.40),
+    new THREE.Vector2(0.115, -0.34),
+    new THREE.Vector2(0.26, -0.18),
+    new THREE.Vector2(0.37, 0.03),
+    new THREE.Vector2(0.395, 0.21),
+    new THREE.Vector2(0.33, 0.36),
+    new THREE.Vector2(0.19, 0.46),
+    new THREE.Vector2(0.001, 0.49),
   ];
-  return new THREE.LatheGeometry(pts, 28);
+  return new THREE.LatheGeometry(pts, 32);
 }
 
-function buildRibbonCurve(len = 1.25, sway = 0.07) {
+function buildRibbonCurve(len = 1.45, sway = 0.075) {
   const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, -0.44, 0),
-    new THREE.Vector3(sway, -0.44 - len * 0.25, sway * 0.4),
-    new THREE.Vector3(-sway * 0.9, -0.44 - len * 0.55, -sway * 0.3),
-    new THREE.Vector3(sway * 0.7, -0.44 - len * 0.82, sway * 0.5),
-    new THREE.Vector3(-sway * 0.4, -0.44 - len, 0),
+    new THREE.Vector3(0, -0.46, 0),
+    new THREE.Vector3(sway, -0.46 - len * 0.22, sway * 0.45),
+    new THREE.Vector3(-sway * 0.95, -0.46 - len * 0.50, -sway * 0.35),
+    new THREE.Vector3(sway * 0.85, -0.46 - len * 0.76, sway * 0.48),
+    new THREE.Vector3(-sway * 0.45, -0.46 - len, -sway * 0.12),
   ]);
-  return new THREE.TubeGeometry(curve, 18, 0.0055, 6, false);
+  return new THREE.TubeGeometry(curve, 22, 0.0065, 6, false);
 }
 
 function buildBalloonsAsset() {
@@ -149,24 +149,33 @@ function buildBalloonsAsset() {
   root.name = 'BalloonsCollection';
 
   const balloonGeom = buildBalloonGeometry();
-  const knotGeom = new THREE.ConeGeometry(0.045, 0.065, 12);
-  const stringGeom = buildRibbonCurve(1.25, 0.06);
-  const stringMat = makeMat('BalloonStringMat', '#f8fafc', { roughness: 0.65 });
+  const knotGeom = new THREE.ConeGeometry(0.048, 0.068, 12);
+  const collarGeom = new THREE.TorusGeometry(0.032, 0.009, 8, 16);
+  const stringGeom = buildRibbonCurve(1.45, 0.072);
+  const tasselGeom = new THREE.CylinderGeometry(0.012, 0.022, 0.045, 10);
+  const stringMat = makeMat('BalloonStringMat', '#fef9c3', { roughness: 0.45, metalness: 0.25 });
+  const tasselMat = makeMat('BalloonTasselMat', '#fbbf24', { roughness: 0.25, metalness: 0.75 });
 
   const single = new THREE.Group();
   single.name = 'Balloon_Single';
   const body = new THREE.Mesh(
     balloonGeom,
-    makeMat('BalloonPrimaryMat', '#ff4d94', { roughness: 0.14, metalness: 0.08 })
+    makeMat('BalloonPrimaryMat', '#ff4d94', { roughness: 0.10, metalness: 0.08 })
   );
   body.name = 'Balloon_Body';
   const knot = new THREE.Mesh(knotGeom, body.material);
   knot.name = 'Balloon_Knot';
-  knot.position.set(0, -0.45, 0);
+  knot.position.set(0, -0.47, 0);
   knot.rotation.x = Math.PI;
+  const collar = new THREE.Mesh(collarGeom, tasselMat);
+  collar.position.set(0, -0.43, 0);
+  collar.rotation.x = Math.PI / 2;
   const ribbon = new THREE.Mesh(stringGeom, stringMat);
   ribbon.name = 'Balloon_Ribbon';
-  single.add(body, knot, ribbon);
+  const tassel = new THREE.Mesh(tasselGeom, tasselMat);
+  tassel.name = 'Balloon_Tassel';
+  tassel.position.set(-0.032, -1.91, -0.008);
+  single.add(body, knot, collar, ribbon, tassel);
   root.add(single);
 
   const cluster = new THREE.Group();
@@ -182,11 +191,11 @@ function buildBalloonsAsset() {
     bGroup.position.set(...s.pos);
     bGroup.rotation.set(...s.rot);
     bGroup.scale.setScalar(s.scale);
-    const mat = makeMat(`ClusterBalloonMat_${idx}`, s.color, { roughness: 0.14, metalness: 0.08 });
+    const mat = makeMat(`ClusterBalloonMat_${idx}`, s.color, { roughness: 0.10, metalness: 0.08 });
     const bMesh = new THREE.Mesh(balloonGeom, mat);
     bMesh.name = `ClusterBody_${idx}`;
     const kMesh = new THREE.Mesh(knotGeom, mat);
-    kMesh.position.set(0, -0.45, 0);
+    kMesh.position.set(0, -0.47, 0);
     kMesh.rotation.x = Math.PI;
     const rMesh = new THREE.Mesh(stringGeom, stringMat);
     bGroup.add(bMesh, kMesh, rMesh);
@@ -217,78 +226,105 @@ function buildBirthdayCakeAsset() {
   const root = new THREE.Group();
   root.name = 'BirthdayCakeRoot';
 
-  const goldMat = makeMat('CakeStandGoldMat', '#f59e0b', { roughness: 0.22, metalness: 0.85 });
-  const pinkFrostMat = makeMat('CakePinkFrostMat', '#f472b6', { roughness: 0.28, metalness: 0.04 });
-  const skyFrostMat = makeMat('CakeSkyFrostMat', '#38bdf8', { roughness: 0.26, metalness: 0.04 });
-  const creamMat = makeMat('CakeCreamMat', '#fffbeb', { roughness: 0.2, metalness: 0.02 });
+  const goldMat = makeMat('CakeStandGoldMat', '#f59e0b', { roughness: 0.20, metalness: 0.86 });
+  const pinkFrostMat = makeMat('CakePinkFrostMat', '#ec4899', { roughness: 0.26, metalness: 0.03 });
+  const skyFrostMat = makeMat('CakeSkyFrostMat', '#38bdf8', { roughness: 0.24, metalness: 0.03 });
+  const creamMat = makeMat('CakeCreamMat', '#fffbeb', { roughness: 0.18, metalness: 0.02 });
   const spongeMat = makeMat('CakeSpongeMat', '#fde68a', { roughness: 0.68, metalness: 0.0 });
-  const berryMat = makeMat('CakeBerryMat', '#e11d48', { roughness: 0.22, metalness: 0.05 });
+  const berryMat = makeMat('CakeBerryMat', '#e11d48', { roughness: 0.20, metalness: 0.05 });
+  const macaronYellow = makeMat('CakeMacaronYellow', '#fbbf24', { roughness: 0.34 });
+  const macaronMint = makeMat('CakeMacaronMint', '#34d399', { roughness: 0.34 });
 
-  // Pedestal stand
+  // Ornate Scalloped Gold Pedestal Cake Stand
   const stand = new THREE.Group();
   stand.name = 'CakeStand';
-  const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.48, 0.08, 40), goldMat);
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.52, 1.56, 0.08, 44), goldMat);
   plate.position.y = -0.04;
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.42, 0.34, 24), goldMat);
-  stem.position.y = -0.24;
-  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.74, 0.07, 28), goldMat);
-  foot.position.y = -0.43;
-  stand.add(plate, stem, foot);
+  const plateRim = new THREE.Mesh(new THREE.TorusGeometry(1.52, 0.035, 10, 44), goldMat);
+  plateRim.rotation.x = Math.PI / 2;
+  plateRim.position.y = -0.01;
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.44, 0.36, 24), goldMat);
+  stem.position.y = -0.25;
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.78, 0.07, 28), goldMat);
+  foot.position.y = -0.45;
+  stand.add(plate, plateRim, stem, foot);
   root.add(stand);
 
-  // Bottom Tier (missing a 32-deg wedge that lives inside CakeSlice for cutting animation)
+  // Two-Tier Hero Silhouette:
+  // 1) Large Pink Bottom Tier (with removable animated wedge CakeSlice)
   const sliceAngle = Math.PI / 5.5;
   const mainThetaStart = sliceAngle;
   const mainThetaLen = Math.PI * 2 - sliceAngle;
 
   const bottomTier = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.16, 1.18, 0.54, 40, 1, false, mainThetaStart, mainThetaLen),
+    new THREE.CylinderGeometry(1.24, 1.27, 0.60, 44, 1, false, mainThetaStart, mainThetaLen),
     pinkFrostMat
   );
   bottomTier.name = 'Tier_Bottom';
-  bottomTier.position.y = 0.27;
+  bottomTier.position.y = 0.30;
   root.add(bottomTier);
 
-  // Bottom cream drip collar
-  const bottomDrip = new THREE.Mesh(buildIcingDripRing(1.175, 0.14, 18), creamMat);
+  // Thick glossy cream frosting drip collar on Pink Tier
+  const bottomDrip = new THREE.Mesh(buildIcingDripRing(1.26, 0.16, 20), creamMat);
   bottomDrip.name = 'IcingDrip_Bottom';
-  bottomDrip.position.y = 0.48;
+  bottomDrip.position.y = 0.54;
   root.add(bottomDrip);
 
-  // Middle Tier
-  const midTier = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.88, 0.46, 36), skyFrostMat);
-  midTier.name = 'Tier_Middle';
-  midTier.position.y = 0.77;
-  root.add(midTier);
+  // Whipped cream rosette belt connecting Pink & Blue tiers (preserves named node Tier_Middle)
+  const midBelt = new THREE.Mesh(new THREE.TorusGeometry(0.89, 0.065, 12, 40), creamMat);
+  midBelt.name = 'Tier_Middle';
+  midBelt.rotation.x = Math.PI / 2;
+  midBelt.position.y = 0.62;
+  root.add(midBelt);
 
-  const midDrip = new THREE.Mesh(buildIcingDripRing(0.875, 0.12, 14), creamMat);
-  midDrip.name = 'IcingDrip_Middle';
-  midDrip.position.y = 0.94;
-  root.add(midDrip);
-
-  // Top Tier
-  const topTier = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.58, 0.36, 32), creamMat);
+  // 2) Vibrant Sky-Blue Upper Second Tier
+  const topTier = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.89, 0.52, 40), skyFrostMat);
   topTier.name = 'Tier_Top';
-  topTier.position.y = 1.18;
+  topTier.position.y = 0.88;
   root.add(topTier);
 
-  // Cream piped pearl ring + berries around middle & bottom
+  const topDrip = new THREE.Mesh(buildIcingDripRing(0.88, 0.14, 16), creamMat);
+  topDrip.name = 'IcingDrip_Top';
+  topDrip.position.y = 1.09;
+  root.add(topDrip);
+
+  // Creamy icing mirror glaze top disk
+  const topGlaze = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.85, 0.04, 36), creamMat);
+  topGlaze.position.y = 1.15;
+  root.add(topGlaze);
+
+  // Rich frost piping, sprinkles, berries & macarons
   const garnishGroup = new THREE.Group();
   garnishGroup.name = 'CakeGarnishes';
-  const pearlGeom = new THREE.SphereGeometry(0.055, 12, 12);
-  for (let i = 0; i < 20; i++) {
-    const a = (i / 20) * Math.PI * 2;
+  const pearlGeom = new THREE.SphereGeometry(0.062, 12, 12);
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
     if (a < sliceAngle) continue;
     const pearl = new THREE.Mesh(pearlGeom, creamMat);
-    pearl.position.set(Math.cos(a) * 1.18, 0.04, Math.sin(a) * 1.18);
+    pearl.position.set(Math.cos(a) * 1.26, 0.045, Math.sin(a) * 1.26);
     garnishGroup.add(pearl);
   }
-  const berryGeom = new THREE.SphereGeometry(0.06, 12, 12);
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
-    const berry = new THREE.Mesh(berryGeom, berryMat);
-    berry.position.set(Math.cos(a) * 0.76, 1.04, Math.sin(a) * 0.76);
-    garnishGroup.add(berry);
+  const berryGeom = new THREE.SphereGeometry(0.065, 12, 12);
+  const sprinkleGeom = new THREE.BoxGeometry(0.022, 0.022, 0.075);
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    const mat = i % 3 === 0 ? berryMat : i % 3 === 1 ? macaronYellow : macaronMint;
+    const dollop = new THREE.Mesh(berryGeom, mat);
+    dollop.position.set(Math.cos(a) * 0.72, 1.19, Math.sin(a) * 0.72);
+    garnishGroup.add(dollop);
+  }
+  // Decorative side sprinkles on both tiers
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2 + 0.12;
+    const isLower = i % 2 === 0;
+    if (isLower && a < sliceAngle + 0.08) continue;
+    const r = isLower ? 1.255 : 0.88;
+    const y = isLower ? 0.25 + ((i * 19) % 5) * 0.05 : 0.78 + ((i * 13) % 4) * 0.05;
+    const sprMat = i % 3 === 0 ? macaronYellow : i % 3 === 1 ? creamMat : macaronMint;
+    const spr = new THREE.Mesh(sprinkleGeom, sprMat);
+    spr.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    spr.rotation.set(0.4 * i, -a, 0.35 * i);
+    garnishGroup.add(spr);
   }
   root.add(garnishGroup);
 
@@ -296,28 +332,30 @@ function buildBirthdayCakeAsset() {
   const sliceGroup = new THREE.Group();
   sliceGroup.name = 'CakeSlice';
   const sliceOuter = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.16, 1.18, 0.54, 12, 1, false, 0, sliceAngle),
+    new THREE.CylinderGeometry(1.24, 1.27, 0.60, 12, 1, false, 0, sliceAngle),
     pinkFrostMat
   );
-  sliceOuter.position.y = 0.27;
+  sliceOuter.position.y = 0.30;
   const sliceInner = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.12, 1.14, 0.5, 10, 1, false, 0.02, sliceAngle - 0.04),
+    new THREE.CylinderGeometry(1.20, 1.22, 0.56, 10, 1, false, 0.02, sliceAngle - 0.04),
     spongeMat
   );
-  sliceInner.position.y = 0.27;
+  sliceInner.position.y = 0.30;
   sliceGroup.add(sliceOuter, sliceInner);
   root.add(sliceGroup);
 
-  // Golden star cake topper
+  // Golden Filigree Star Topper rising cleanly above all 5 candles
   const topper = new THREE.Group();
   topper.name = 'CakeTopper';
-  const topperPost = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.28, 8), goldMat);
-  topperPost.position.set(0, 1.48, 0);
-  const topperStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), goldMat);
+  const topperPost = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.56, 8), goldMat);
+  topperPost.position.set(0, 1.44, 0);
+  const topperRing = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.014, 8, 24), goldMat);
+  topperRing.position.set(0, 1.76, 0);
+  const topperStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.10, 0), goldMat);
   topperStar.name = 'TopperStar';
-  topperStar.position.set(0, 1.66, 0);
+  topperStar.position.set(0, 1.76, 0);
   topperStar.scale.set(1, 1.15, 0.35);
-  topper.add(topperPost, topperStar);
+  topper.add(topperPost, topperRing, topperStar);
   root.add(topper);
 
   // Golden Cake Knife prop resting nearby
@@ -335,7 +373,7 @@ function buildBirthdayCakeAsset() {
   handle.rotation.z = Math.PI / 2;
   handle.position.x = -0.1;
   knife.add(blade, handle);
-  knife.position.set(1.05, 0.05, 0.95);
+  knife.position.set(1.12, 0.04, 1.02);
   knife.rotation.y = -0.6;
   root.add(knife);
 
@@ -350,12 +388,13 @@ function buildCandlesAsset() {
   const wickMat = makeMat('CandleWickMat', '#1e293b', { roughness: 0.9 });
   const stripeMat = makeMat('CandleStripeMat', '#ffffff', { roughness: 0.28 });
 
+  // Seated flush into top glaze (Y = 1.16) of the two-tier blue upper cake tier
   const positions = [
-    [0, 1.36, 0.36],
-    [0.34, 1.36, 0.11],
-    [0.21, 1.36, -0.29],
-    [-0.21, 1.36, -0.29],
-    [-0.34, 1.36, 0.11],
+    [0, 1.16, 0.48],
+    [0.45, 1.16, 0.15],
+    [0.28, 1.16, -0.39],
+    [-0.28, 1.16, -0.39],
+    [-0.45, 1.16, 0.15],
   ];
 
   positions.forEach((pos, idx) => {
@@ -363,25 +402,25 @@ function buildCandlesAsset() {
     anchor.name = `CandleAnchor_${idx}`;
     anchor.position.set(...pos);
 
-    const waxMat = makeMat(`CandleWaxMat_${idx}`, colors[idx], { roughness: 0.32 });
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.04, 0.32, 16), waxMat);
+    const waxMat = makeMat(`CandleWaxMat_${idx}`, colors[idx], { roughness: 0.30 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.046, 0.36, 16), waxMat);
     body.name = `CandleBody_${idx}`;
-    body.position.y = 0.16;
+    body.position.y = 0.18;
 
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.007, 8, 18), stripeMat);
-    ring.position.y = 0.19;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.008, 8, 18), stripeMat);
+    ring.position.y = 0.22;
     ring.rotation.x = Math.PI / 2;
 
-    const dripRim = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.01, 8, 16), waxMat);
-    dripRim.position.y = 0.31;
+    const dripRim = new THREE.Mesh(new THREE.TorusGeometry(0.040, 0.011, 8, 16), waxMat);
+    dripRim.position.y = 0.35;
     dripRim.rotation.x = Math.PI / 2;
 
-    const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.05, 8), wickMat);
-    wick.position.y = 0.34;
+    const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.055, 8), wickMat);
+    wick.position.y = 0.38;
 
     const flameSocket = new THREE.Object3D();
     flameSocket.name = `FlameSocket_${idx}`;
-    flameSocket.position.set(0, 0.39, 0);
+    flameSocket.position.set(0, 0.43, 0);
 
     anchor.add(body, ring, dripRim, wick, flameSocket);
     root.add(anchor);
@@ -394,40 +433,68 @@ function buildPhotoFrameAsset() {
   const root = new THREE.Group();
   root.name = 'PhotoFrameRoot';
 
-  const outerMat = makeMat('FrameGoldWoodMat', '#f59e0b', { roughness: 0.28, metalness: 0.65 });
+  const outerMat = makeMat('FrameGoldWoodMat', '#f59e0b', { roughness: 0.22, metalness: 0.78 });
+  const innerFilletMat = makeMat('FrameGoldInnerMat', '#fde68a', { roughness: 0.18, metalness: 0.85 });
   const matteMat = makeMat('FrameMatteCreamMat', '#fffbeb', { roughness: 0.72, metalness: 0.02 });
-  const photoMat = makeMat('FramePhotoMat', '#ffffff', { roughness: 0.35, metalness: 0.0 });
-  const backMat = makeMat('FrameBackMat', '#334155', { roughness: 0.8 });
+  const photoMat = makeMat('FramePhotoMat', '#ffffff', { roughness: 0.32, metalness: 0.0 });
+  const backMat = makeMat('FrameBackMat', '#1e293b', { roughness: 0.82 });
+  const glassMat = makeMat('FrameGlassMat', '#ffffff', { roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.12 });
 
-  // Outer beveled perimeter (4 frame bars so center stays recessed cleanly)
-  const w = 1.24;
-  const h = 1.54;
-  const barT = 0.085;
-  const barD = 0.075;
+  // Deeper luxury 3D beveled molding (depth = 0.11m) + twin golden hanging cords
+  const w = 1.28;
+  const h = 1.56;
+  const barT = 0.095;
+  const barD = 0.11;
 
-  const topBar = new THREE.Mesh(createRoundedBoxGeometry(w, barT, barD, 0.02, 2), outerMat);
+  const topBar = new THREE.Mesh(createRoundedBoxGeometry(w, barT, barD, 0.024, 3), outerMat);
   topBar.position.set(0, h / 2 - barT / 2, 0);
-  const botBar = new THREE.Mesh(createRoundedBoxGeometry(w, barT * 1.4, barD, 0.02, 2), outerMat);
-  botBar.position.set(0, -h / 2 + (barT * 1.4) / 2, 0);
-  const leftBar = new THREE.Mesh(createRoundedBoxGeometry(barT, h, barD, 0.02, 2), outerMat);
+  const botBar = new THREE.Mesh(createRoundedBoxGeometry(w, barT * 1.35, barD, 0.024, 3), outerMat);
+  botBar.position.set(0, -h / 2 + (barT * 1.35) / 2, 0);
+  const leftBar = new THREE.Mesh(createRoundedBoxGeometry(barT, h, barD, 0.024, 3), outerMat);
   leftBar.position.set(-w / 2 + barT / 2, 0, 0);
-  const rightBar = new THREE.Mesh(createRoundedBoxGeometry(barT, h, barD, 0.02, 2), outerMat);
+  const rightBar = new THREE.Mesh(createRoundedBoxGeometry(barT, h, barD, 0.024, 3), outerMat);
   rightBar.position.set(w / 2 - barT / 2, 0, 0);
 
-  const matte = new THREE.Mesh(new THREE.BoxGeometry(w - 0.1, h - 0.12, 0.025), matteMat);
+  // Inner stepped gold liner trim for true picture-frame recess depth
+  const iw = w - barT * 1.5;
+  const ih = h - barT * 1.8;
+  const linerTop = new THREE.Mesh(new THREE.BoxGeometry(iw, 0.026, 0.065), innerFilletMat);
+  linerTop.position.set(0, ih / 2 - 0.013, 0.012);
+  const linerBot = new THREE.Mesh(new THREE.BoxGeometry(iw, 0.026, 0.065), innerFilletMat);
+  linerBot.position.set(0, -ih / 2 + 0.013, 0.012);
+
+  const matte = new THREE.Mesh(new THREE.BoxGeometry(w - 0.11, h - 0.13, 0.028), matteMat);
   matte.name = 'Frame_Matte';
-  matte.position.z = -0.01;
+  matte.position.z = -0.016;
 
-  const backBoard = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, h - 0.04, 0.018), backMat);
+  const backBoard = new THREE.Mesh(new THREE.BoxGeometry(w - 0.05, h - 0.05, 0.024), backMat);
   backBoard.name = 'Frame_Back';
-  backBoard.position.z = -0.03;
+  backBoard.position.z = -0.044;
 
-  // Clean UV-mapped 0..1 plane for Swapnil's .webp photos
+  const glassPane = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.14, h - 0.16), glassMat);
+  glassPane.name = 'Frame_Glass';
+  glassPane.position.set(0, 0.02, 0.036);
+
+  // Hanging brass cords extending upward from frame top corners
+  const cordLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.35, 8), innerFilletMat);
+  cordLeft.name = 'Frame_HangingCordL';
+  cordLeft.position.set(-w * 0.34, h / 2 + 0.65, -0.02);
+  const cordRight = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.35, 8), innerFilletMat);
+  cordRight.name = 'Frame_HangingCordR';
+  cordRight.position.set(w * 0.34, h / 2 + 0.65, -0.02);
+
+  // Clean UV-mapped 0..1 plane for Swapnil's photos
   const photoPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 1.18), photoMat);
   photoPlane.name = 'PhotoSurface';
-  photoPlane.position.set(0, 0.04, 0.008);
+  photoPlane.position.set(0, 0.03, 0.008);
 
-  root.add(topBar, botBar, leftBar, rightBar, matte, backBoard, photoPlane);
+  root.add(
+    topBar, botBar, leftBar, rightBar,
+    linerTop, linerBot,
+    matte, backBoard, glassPane,
+    cordLeft, cordRight,
+    photoPlane
+  );
   return root;
 }
 
@@ -588,80 +655,184 @@ function buildBirthdayRoomAsset() {
   const root = new THREE.Group();
   root.name = 'BirthdayRoomStage';
 
-  const floorMat = makeMat('RoomWoodFloorMat', '#b8845d', { roughness: 0.55 });
-  const wallMat = makeMat('RoomCozyWallMat', '#2a1b4e', { roughness: 0.78 });
-  const trimMat = makeMat('RoomTrimCreamMat', '#f8fafc', { roughness: 0.4 });
-  const rugMat = makeMat('RoomRugMat', '#4c1d95', { roughness: 0.92 });
-  const rugRingMat = makeMat('RoomRugRingMat', '#f472b6', { roughness: 0.85 });
-  const tableMat = makeMat('RoomTableMat', '#92400e', { roughness: 0.45 });
+  const floorMat = makeMat('RoomWoodFloorMat', '#a8744d', { roughness: 0.42, metalness: 0.06 });
+  const wallMat = makeMat('RoomCozyWallMat', '#121b46', { roughness: 0.72, metalness: 0.05 });
+  const panelMat = makeMat('RoomPanelNavyMat', '#1a275e', { roughness: 0.58, metalness: 0.10 });
+  const trimMat = makeMat('RoomTrimCreamMat', '#e2e8f0', { roughness: 0.35, metalness: 0.15 });
+  const goldTrimMat = makeMat('RoomGoldTrimMat', '#f59e0b', { roughness: 0.20, metalness: 0.85 });
+  const rugMat = makeMat('RoomRugMat', '#311b6b', { roughness: 0.90 });
+  const rugRingMat = makeMat('RoomRugRingMat', '#f472b6', { roughness: 0.78 });
+  const walnutTableMat = makeMat('RoomTableWoodMat', '#6d3b1d', { roughness: 0.32, metalness: 0.08 });
+  const darkWoodMat = makeMat('RoomTableDarkLegMat', '#4a2511', { roughness: 0.38, metalness: 0.08 });
+  const runnerMat = makeMat('RoomTableRunnerMat', '#1e3a8a', { roughness: 0.65 });
 
-  // Rounded wood stage floor + seamless wider dark skirt so tall mobile portrait screens never see floor edge
-  const floor = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.8, 0.24, 48), floorMat);
+  // Polished hardwood movie-set stage floor + seamless deep navy outer skirt
+  const floor = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.0, 0.24, 56), floorMat);
   floor.name = 'Room_WoodFloor';
   floor.position.y = -0.12;
   root.add(floor);
 
   const outerFloorSkirt = new THREE.Mesh(
-    new THREE.CylinderGeometry(16, 16, 0.08, 48),
-    makeMat('RoomOuterSkirtMat', '#140928', { roughness: 0.92 })
+    new THREE.CylinderGeometry(18, 18, 0.08, 48),
+    makeMat('RoomOuterSkirtMat', '#0a0f2c', { roughness: 0.92 })
   );
   outerFloorSkirt.name = 'Room_OuterSkirt';
   outerFloorSkirt.position.y = -0.18;
   root.add(outerFloorSkirt);
 
-  // Cozy circular rug in center
-  const rug = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.42, 0.025, 40), rugMat);
+  // Cozy circular celebration rug in center
+  const rug = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.28, 0.024, 44), rugMat);
   rug.name = 'Room_Rug';
-  rug.position.y = 0.012;
-  const rugRing = new THREE.Mesh(new THREE.TorusGeometry(2.34, 0.045, 10, 48), rugRingMat);
+  rug.position.set(-0.25, 0.012, 0.15);
+  const rugRing = new THREE.Mesh(new THREE.TorusGeometry(2.22, 0.042, 10, 48), rugRingMat);
   rugRing.rotation.x = Math.PI / 2;
-  rugRing.position.y = 0.022;
-  root.add(rug, rugRing);
+  rugRing.position.set(-0.25, 0.022, 0.15);
+  const rugGoldRing = new THREE.Mesh(new THREE.TorusGeometry(2.08, 0.022, 8, 48), goldTrimMat);
+  rugGoldRing.rotation.x = Math.PI / 2;
+  rugGoldRing.position.set(-0.25, 0.024, 0.15);
+  root.add(rug, rugRing, rugGoldRing);
 
-  // Curved backdrop wall segment behind character/cake
-  const wallGeom = new THREE.CylinderGeometry(5.55, 5.55, 4.2, 42, 1, true, Math.PI * 0.68, Math.PI * 0.64);
-  wallGeom.scale(-1, 1, 1); // inward-facing normals
+  // Architectural dark-navy curved backdrop room wall with wainscoting pilasters & cornice
+  const wallGeom = new THREE.CylinderGeometry(6.2, 6.2, 4.9, 48, 1, true, Math.PI * 0.64, Math.PI * 0.72);
+  wallGeom.scale(-1, 1, 1);
   const backWall = new THREE.Mesh(wallGeom, wallMat);
   backWall.name = 'Room_BackWall';
-  backWall.position.y = 2.1;
+  backWall.position.y = 2.45;
   root.add(backWall);
 
-  // Baseboard curved trim
+  // Architectural fluted pilasters & framed wall panels for genuine depth
+  const pilasterAngles = [-0.72, -0.44, -0.18, 0.18, 0.44, 0.72];
+  pilasterAngles.forEach((ang, idx) => {
+    const r = 6.08;
+    const pil = new THREE.Mesh(createRoundedBoxGeometry(0.24, 4.7, 0.18, 0.02, 2), panelMat);
+    pil.name = `Room_Pilaster_${idx}`;
+    pil.position.set(Math.sin(ang) * r, 2.35, -Math.cos(ang) * r);
+    pil.rotation.y = -ang;
+    root.add(pil);
+
+    // Warm wall sconce luminaire mounted on every second pilaster
+    if (idx % 2 === 0 || idx === 3) {
+      const sconceBulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.08, 12, 12),
+        makeMat(`WallSconceGlow_${idx}`, '#fef08a', {
+          roughness: 0.15,
+          emissive: '#f59e0b',
+          emissiveIntensity: 1.6,
+        })
+      );
+      sconceBulb.position.set(Math.sin(ang) * (r - 0.16), 2.55, -Math.cos(ang) * (r - 0.16));
+      root.add(sconceBulb);
+    }
+  });
+
+  // Baseboard + Crown Trim
   const baseboard = new THREE.Mesh(
-    new THREE.TorusGeometry(5.48, 0.07, 10, 42, Math.PI * 0.64),
-    trimMat
+    new THREE.TorusGeometry(6.1, 0.085, 10, 48, Math.PI * 0.72),
+    panelMat
   );
   baseboard.rotation.x = Math.PI / 2;
-  baseboard.rotation.z = Math.PI * 0.18;
-  baseboard.position.y = 0.07;
+  baseboard.rotation.z = Math.PI * 0.14;
+  baseboard.position.y = 0.08;
   root.add(baseboard);
 
-  // Round Side Display Pedestal Table (for Cake / Gift)
+  // Illuminated Left-Back Entrance Alcove Archway (Swapnil literally enters through it!)
+  const doorwayGroup = new THREE.Group();
+  doorwayGroup.name = 'Room_EntranceArch';
+  doorwayGroup.position.set(-2.35, 0, -4.35);
+  doorwayGroup.rotation.y = 0.36;
+  const doorVoid = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.55, 2.85),
+    makeMat('DoorGlowPortalMat', '#0a0f2b', { roughness: 0.72, emissive: '#172052', emissiveIntensity: 0.25 })
+  );
+  doorVoid.position.y = 1.42;
+  const doorArchTop = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.075, 10, 28, Math.PI), goldTrimMat);
+  doorArchTop.position.set(0, 2.05, 0.06);
+  const doorPillarL = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 2.05, 12), trimMat);
+  doorPillarL.position.set(-0.84, 1.025, 0.06);
+  const doorPillarR = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 2.05, 12), trimMat);
+  doorPillarR.position.set(0.84, 1.025, 0.06);
+  doorwayGroup.add(doorVoid, doorArchTop, doorPillarL, doorPillarR);
+  root.add(doorwayGroup);
+
+  // Overhead Movie-Set Wooden Pergola Beam supporting Hanging Golden Photo Frames
+  const hangingBeam = new THREE.Mesh(
+    createRoundedBoxGeometry(7.2, 0.14, 0.16, 0.02, 2),
+    darkWoodMat
+  );
+  hangingBeam.name = 'Room_FrameBeam';
+  hangingBeam.position.set(0, 3.85, -2.55);
+  root.add(hangingBeam);
+
+  // Grand Wooden Birthday Banquet Table (replaces tiny pedestal table so Swapnil walks around & interacts here!)
   const cakeTable = new THREE.Group();
   cakeTable.name = 'Room_CakeTable';
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.92, 0.08, 32), trimMat);
-  top.position.y = 0.72;
-  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.7, 20), tableMat);
-  leg.position.y = 0.35;
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.52, 0.06, 24), tableMat);
-  base.position.y = 0.03;
-  cakeTable.add(top, leg, base);
-  cakeTable.position.set(1.55, 0, -0.4);
+  // Rich bevel-edged polished wooden tabletop at Y = 0.72
+  const tabletop = new THREE.Mesh(
+    createRoundedBoxGeometry(1.92, 0.095, 1.08, 0.032, 3),
+    walnutTableMat
+  );
+  tabletop.name = 'Room_WoodenTableTop';
+  tabletop.position.y = 0.675;
+  // Celebratory navy & gold fabric runner down center of wooden table
+  const runner = new THREE.Mesh(
+    createRoundedBoxGeometry(0.68, 0.012, 1.12, 0.004, 2),
+    runnerMat
+  );
+  runner.position.set(-0.08, 0.728, 0);
+  const runnerGoldTrim = new THREE.Mesh(
+    createRoundedBoxGeometry(0.72, 0.008, 1.11, 0.003, 2),
+    goldTrimMat
+  );
+  runnerGoldTrim.position.set(-0.08, 0.724, 0);
+  // Table apron rails & 4 turned legs + horizontal stretcher
+  const apron = new THREE.Mesh(
+    createRoundedBoxGeometry(1.74, 0.09, 0.90, 0.015, 2),
+    darkWoodMat
+  );
+  apron.position.y = 0.59;
+  const legGeom = new THREE.CylinderGeometry(0.048, 0.034, 0.64, 14);
+  [
+    [-0.78, 0.32, -0.38],
+    [0.78, 0.32, -0.38],
+    [-0.78, 0.32, 0.38],
+    [0.78, 0.32, 0.38],
+  ].forEach(([lx, ly, lz]) => {
+    const leg = new THREE.Mesh(legGeom, darkWoodMat);
+    leg.position.set(lx, ly, lz);
+    cakeTable.add(leg);
+  });
+  // Decorative dessert plates & gold rim cups on left end of wooden table
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.025, 22), trimMat);
+  plate.position.set(-0.66, 0.735, 0.18);
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.042, 0.11, 16), goldTrimMat);
+  cup.position.set(-0.68, 0.78, -0.18);
+  cakeTable.add(tabletop, runner, runnerGoldTrim, apron, plate, cup);
+  cakeTable.position.set(1.18, 0, -0.36);
+  cakeTable.rotation.y = -0.22;
   root.add(cakeTable);
 
-  // Glowing Neon Star & Halo Wall Emblem (replaces bare empty hoop on back wall)
+  // Ornate Golden Circular Celebration Decoration (Layered 3D Gold Filigree Halo & Starburst)
   const neonHaloGroup = new THREE.Group();
   neonHaloGroup.name = 'Room_NeonHalo';
-  neonHaloGroup.position.set(0, 2.22, -4.95);
-  const neonMat = makeMat('RoomNeonGlowMat', '#fde047', {
-    roughness: 0.2,
-    emissive: '#f59e0b',
-    emissiveIntensity: 1.55,
+  neonHaloGroup.position.set(0.04, 1.94, -5.25);
+  const neonGlowMat = makeMat('RoomNeonGlowMat', '#fde047', {
+    roughness: 0.18,
+    metalness: 0.35,
+    emissive: '#fbbf24',
+    emissiveIntensity: 1.45,
   });
-  const neonOuter = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.022, 10, 40), neonMat);
-  const neonStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), neonMat);
-  neonStar.scale.set(1, 1.15, 0.22);
-  neonHaloGroup.add(neonOuter, neonStar);
+  const outerGoldRing = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.032, 12, 48), goldTrimMat);
+  const glowInnerRing = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.020, 10, 48), neonGlowMat);
+  const outerBeadGeom = new THREE.SphereGeometry(0.032, 10, 10);
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const bead = new THREE.Mesh(outerBeadGeom, i % 2 === 0 ? neonGlowMat : goldTrimMat);
+    bead.position.set(Math.cos(a) * 0.82, Math.sin(a) * 0.82, 0.02);
+    neonHaloGroup.add(bead);
+  }
+  const starCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.19, 0), neonGlowMat);
+  starCore.scale.set(1, 1.2, 0.25);
+  neonHaloGroup.add(outerGoldRing, glowInnerRing, starCore);
   root.add(neonHaloGroup);
 
   return root;

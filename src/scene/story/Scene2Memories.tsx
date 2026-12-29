@@ -20,19 +20,19 @@ const CORRIDOR_SLOTS: Array<{
   rotation: [number, number, number];
   scale: number;
 }> = [
-  { position: [-1.75, 1.55, -12.2], rotation: [0.02, 0.34, -0.02], scale: 0.72 },
-  { position: [1.75, 1.62, -11.6], rotation: [0.02, -0.34, 0.02], scale: 0.72 },
-  { position: [-0.95, 2.08, -10.8], rotation: [0.04, 0.18, 0.01], scale: 0.66 },
-  { position: [0.98, 2.06, -10.2], rotation: [0.04, -0.18, -0.01], scale: 0.66 },
-  { position: [-1.68, 1.48, -9.2], rotation: [0.02, 0.36, -0.02], scale: 0.72 },
-  { position: [1.68, 1.56, -8.6], rotation: [0.02, -0.36, 0.02], scale: 0.72 },
-  { position: [-1.35, 1.85, -7.8], rotation: [0.04, 0.28, 0], scale: 0.68 },
-  { position: [1.38, 1.82, -7.5], rotation: [0.04, -0.28, 0], scale: 0.68 },
+  { position: [-1.75, 1.55, -15.4], rotation: [0.02, 0.34, -0.02], scale: 0.72 },
+  { position: [1.75, 1.62, -14.8], rotation: [0.02, -0.34, 0.02], scale: 0.72 },
+  { position: [-0.95, 2.08, -13.8], rotation: [0.04, 0.18, 0.01], scale: 0.66 },
+  { position: [0.98, 2.06, -13.0], rotation: [0.04, -0.18, -0.01], scale: 0.66 },
+  { position: [-1.68, 1.48, -11.6], rotation: [0.02, 0.36, -0.02], scale: 0.72 },
+  { position: [1.68, 1.56, -10.8], rotation: [0.02, -0.36, 0.02], scale: 0.72 },
+  { position: [-1.35, 1.85, -9.2], rotation: [0.04, 0.28, 0], scale: 0.68 },
+  { position: [1.38, 1.82, -8.4], rotation: [0.04, -0.28, 0], scale: 0.68 },
 ];
 
 const SCENE2_BALLOONS = [
-  { position: [-2.15, 2.45, -11.5] as [number, number, number], color: '#c084fc', scale: 0.76, phase: 0.7 },
-  { position: [2.15, 2.4, -10.2] as [number, number, number], color: '#fb7185', scale: 0.78, phase: 1.9 },
+  { position: [-2.15, 2.45, -14.2] as [number, number, number], color: '#c084fc', scale: 0.76, phase: 0.7 },
+  { position: [2.15, 2.4, -11.6] as [number, number, number], color: '#fb7185', scale: 0.78, phase: 1.9 },
 ];
 
 export const Scene2Memories: React.FC<{
@@ -65,9 +65,9 @@ export const Scene2Memories: React.FC<{
 
   return (
     <group name="Scene2MemoriesGroup">
-      {/* Memory corridor floor runner */}
-      <mesh position={[0, 0.008, -9.8]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[5.5, 11]} />
+      {/* Portrait Promenade floor runner */}
+      <mesh position={[0, 0.008, -11.9]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[5.5, 11.4]} />
         <meshStandardMaterial color="#1e103c" roughness={0.85} />
       </mesh>
 
@@ -78,8 +78,8 @@ export const Scene2Memories: React.FC<{
         onSelectPhoto={onSelectPhoto}
       />
 
-      <GoldenLanternProp position={[-1.15, 0, -10.6]} scale={0.85} />
-      <GoldenLanternProp position={[1.15, 0, -9.2]} scale={0.85} />
+      <GoldenLanternProp position={[-1.15, 0, -13.6]} scale={0.85} />
+      <GoldenLanternProp position={[1.15, 0, -10.0]} scale={0.85} />
       <BalloonsProp items={SCENE2_BALLOONS} reducedMotion={reducedMotion} />
     </group>
   );

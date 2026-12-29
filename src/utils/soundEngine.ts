@@ -5,6 +5,8 @@
 
 import { BIRTHDAY_SONG_DURATION, BIRTHDAY_SONG_SRC } from '../data/birthdaySongLyrics';
 
+export const VOICE_INTRO_SRC = '/media/audio/palace-intro-voice.mp3';
+
 const NOTE_FREQ: Record<string, number> = {
   C4: 261.63,
   D4: 293.66,
@@ -75,6 +77,7 @@ class SoundEngine {
   private stepIndex = 0;
 
   private audioEl: HTMLAudioElement | null = null;
+  private voiceEl: HTMLAudioElement | null = null;
   private songTime = 0;
   private songDuration = BIRTHDAY_SONG_DURATION;
   private lastNotifyTime = 0;
@@ -151,6 +154,10 @@ class SoundEngine {
       this.audioEl.muted = this.isMuted;
       this.audioEl.volume = this.targetSongVolume();
     }
+    if (this.voiceEl) {
+      this.voiceEl.muted = this.isMuted;
+      this.voiceEl.volume = this.isMuted ? 0 : 0.96;
+    }
   }
 
   private ensureContext() {
@@ -182,6 +189,9 @@ class SoundEngine {
     }
     if (this.audioEl && !this.audioEl.paused) {
       this.audioEl.pause();
+    }
+    if (this.voiceEl && !this.voiceEl.paused) {
+      this.voiceEl.pause();
     }
   }
 
@@ -297,6 +307,44 @@ class SoundEngine {
       this.resumeActiveOutput();
     }
     this.notify();
+  }
+
+  /**
+   * Plays the deep male palace narrator introduction (/media/audio/palace-intro-voice.mp3).
+   * Returns true if browser permitted immediate playback, false if waiting for user tap gesture.
+   */
+  async playVoiceIntro(): Promise<boolean> {
+    if (typeof Audio === 'undefined') return false;
+    this.ensureContext();
+    if (!this.voiceEl) {
+      const voice = new Audio(VOICE_INTRO_SRC);
+      voice.preload = 'auto';
+      voice.addEventListener('ended', () => {
+        this.setDucked(false);
+      });
+      this.voiceEl = voice;
+    }
+    this.voiceEl.muted = this.isMuted;
+    this.voiceEl.volume = this.isMuted ? 0 : 0.96;
+    try {
+      if (this.voiceEl.ended) {
+        this.voiceEl.currentTime = 0;
+      }
+      this.setDucked(true);
+      await this.voiceEl.play();
+      return true;
+    } catch {
+      this.setDucked(false);
+      return false;
+    }
+  }
+
+  stopVoiceIntro() {
+    if (this.voiceEl) {
+      this.voiceEl.pause();
+      this.voiceEl.currentTime = 0;
+    }
+    this.setDucked(false);
   }
 
   private scheduleNextNote() {

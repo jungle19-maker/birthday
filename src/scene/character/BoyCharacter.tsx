@@ -1,9 +1,9 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
+import { useGLTF, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { CHARACTER_ASSET_SPEC, DRACO_DECODER_PATH } from '../assets/assetManifest';
+import { CHARACTER_ASSET_SPEC, DRACO_DECODER_PATH, TEXTURE_ASSETS } from '../assets/assetManifest';
 import { type CharacterAnimationState } from './animationStates';
 import { BoyCharacterController, type CharacterRigReport } from './BoyCharacterController';
 
@@ -62,14 +62,85 @@ function LoadedBoyModel({
   onRigReport?: (report: CharacterRigReport) => void;
 }) {
   const gltf = useGLTF(url, DRACO_DECODER_PATH);
+  const contactGlowTex = useTexture(TEXTURE_ASSETS.particleGlow);
+
+  const contactShadowMat = useMemo(() => {
+    return new THREE.MeshBasicMaterial({
+      map: contactGlowTex,
+      color: '#040510',
+      transparent: true,
+      opacity: 0.56,
+      depthWrite: false,
+    });
+  }, [contactGlowTex]);
+
+  useEffect(() => () => contactShadowMat.dispose(), [contactShadowMat]);
 
   const clonedScene = useMemo(() => {
     const cloned = cloneSkinned(gltf.scene);
     cloned.traverse((obj) => {
       if ((obj as THREE.Mesh).isMesh) {
         const mesh = obj as THREE.Mesh;
-        mesh.castShadow = castShadow;
-        mesh.receiveShadow = true;
+        const noCast =
+          mesh.name === 'Glasses_Lenses_Mesh' ||
+          mesh.name === 'Cornea_Mesh' ||
+          mesh.name === 'Eyes_Mesh' ||
+          mesh.name === 'Eyes_Iris_Mesh' ||
+          mesh.name === 'Eyes_Pupil_Mesh' ||
+          mesh.name === 'Eyelashes_Mesh';
+        mesh.castShadow = castShadow && !noCast;
+        mesh.receiveShadow = !noCast;
+
+        const mat = mesh.material;
+        if (mat instanceof THREE.MeshStandardMaterial) {
+          const phys = new THREE.MeshPhysicalMaterial();
+          THREE.MeshStandardMaterial.prototype.copy.call(phys, mat);
+          if (mesh.name.includes('Hoodie') || mesh.name.includes('Pants')) {
+            phys.sheen = 0.50;
+            phys.sheenRoughness = 0.68;
+            phys.sheenColor = new THREE.Color('#ffffff');
+            phys.envMapIntensity = 0.85;
+          } else if (mesh.name.includes('Head') || mesh.name.includes('Hands') || mesh.name.includes('Neck') || mesh.name === 'Eyelids_Mesh') {
+            // Soft warm subsurface-scatter feel on skin with T-zone / cheek sheen
+            phys.sheen = 0.36;
+            phys.sheenRoughness = 0.52;
+            phys.sheenColor = new THREE.Color('#ff9675');
+            phys.clearcoat = 0.06;
+            phys.clearcoatRoughness = 0.65;
+            phys.envMapIntensity = 0.92;
+          } else if (mesh.name === 'Hair_Mesh') {
+            phys.sheen = 0.48;
+            phys.sheenRoughness = 0.36;
+            phys.sheenColor = new THREE.Color('#9c6644');
+            phys.clearcoat = 0.14;
+            phys.clearcoatRoughness = 0.42;
+            phys.roughness = 0.38;
+            phys.envMapIntensity = 1.05;
+          } else if (mesh.name === 'Eyes_Mesh') {
+            phys.roughness = 0.18;
+            phys.clearcoat = 0.45;
+            phys.clearcoatRoughness = 0.10;
+            phys.envMapIntensity = 1.05;
+          } else if (mesh.name === 'Eyes_Iris_Mesh') {
+            phys.roughness = 0.12;
+            phys.sheen = 0.30;
+            phys.sheenColor = new THREE.Color('#d97706');
+            phys.emissive = new THREE.Color('#221107');
+            phys.emissiveIntensity = 0.14;
+            phys.envMapIntensity = 1.4;
+          } else if (mesh.name === 'Eyes_Pupil_Mesh') {
+            phys.roughness = 0.04;
+            phys.clearcoat = 0.85;
+            phys.envMapIntensity = 1.1;
+          } else if (mesh.name.includes('Sneakers')) {
+            phys.roughness = mesh.name.includes('Sole') ? 0.32 : 0.44;
+            phys.clearcoat = 0.18;
+            phys.clearcoatRoughness = 0.35;
+            phys.envMapIntensity = 1.0;
+          }
+          phys.needsUpdate = true;
+          mesh.material = phys;
+        }
       }
     });
     return cloned;
@@ -102,12 +173,13 @@ function LoadedBoyModel({
   });
 
   return (
-    <primitive
-      object={clonedScene}
-      position={position}
-      rotation={rotation}
-      scale={scale}
-    />
+    <group position={position} rotation={rotation} scale={scale}>
+      <primitive object={clonedScene} />
+      {/* Soft feathered ground Contact Shadow anchoring feet to any rug/wood/dais surface */}
+      <mesh position={[0, 0.006, 0.02]} rotation={[-Math.PI / 2, 0, 0]} material={contactShadowMat}>
+        <planeGeometry args={[0.56, 0.44]} />
+      </mesh>
+    </group>
   );
 }
 

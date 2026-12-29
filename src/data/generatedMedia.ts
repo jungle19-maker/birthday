@@ -1,4 +1,4 @@
-// Generated media catalog (photos & personal video clips)
+// Generated media catalog (photos)
 export interface GeneratedPhoto {
   id: string;
   src: string;
@@ -10,13 +10,6 @@ export interface GeneratedPhoto {
   origWidth: number;
   origHeight: number;
   orientation: 'landscape' | 'portrait' | 'square';
-}
-
-export interface GeneratedPersonalVideo {
-  id: string;
-  src: string;
-  sourceName: string;
-  sizeKB: number;
 }
 
 export const GENERATED_PHOTOS: GeneratedPhoto[] = [
@@ -1063,38 +1056,5 @@ export const GENERATED_PHOTOS: GeneratedPhoto[] = [
     "origWidth": 739,
     "origHeight": 1600,
     "orientation": "portrait"
-  }
-];
-
-export const GENERATED_PERSONAL_VIDEOS: GeneratedPersonalVideo[] = [
-  {
-    "id": "personal-video-1",
-    "src": "/media/videos/memory-clip-01.mp4",
-    "sourceName": "WhatsApp Video 2026-12-20 at 7.18.25 AM (1).mp4",
-    "sizeKB": 1903
-  },
-  {
-    "id": "personal-video-2",
-    "src": "/media/videos/memory-clip-02.mp4",
-    "sourceName": "WhatsApp Video 2026-12-20 at 7.18.25 AM.mp4",
-    "sizeKB": 1686
-  },
-  {
-    "id": "personal-video-3",
-    "src": "/media/videos/memory-clip-03.mp4",
-    "sourceName": "WhatsApp Video 2026-12-20 at 7.18.27 AM (1).mp4",
-    "sizeKB": 3828
-  },
-  {
-    "id": "personal-video-4",
-    "src": "/media/videos/memory-clip-04.mp4",
-    "sourceName": "WhatsApp Video 2026-12-20 at 7.18.27 AM.mp4",
-    "sizeKB": 1860
-  },
-  {
-    "id": "personal-video-5",
-    "src": "/media/videos/memory-clip-05.mp4",
-    "sourceName": "WhatsApp Video 2026-12-20 at 8.15.50 AM.mp4",
-    "sizeKB": 952
   }
 ];

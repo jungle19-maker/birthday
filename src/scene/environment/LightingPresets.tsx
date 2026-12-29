@@ -31,22 +31,22 @@ export interface LightingPresetConfig {
 export const LIGHTING_PRESETS: Record<LightingPresetName, LightingPresetConfig> = {
   pixarWarmIntro: {
     label: 'Pixar Warm Intro',
-    background: '#160b2e',
-    fogColor: '#160b2e',
+    background: '#080c22',
+    fogColor: '#090e28',
     fogNear: 12,
     fogFar: 28,
-    ambientIntensity: 0.45,
+    ambientIntensity: 0.48,
     hemiSky: '#c7d2fe',
-    hemiGround: '#4c1d95',
-    hemiIntensity: 0.75,
-    keyColor: '#fff1d6',
-    keyIntensity: 2.1,
-    keyPosition: [4.5, 7.5, 5.0],
+    hemiGround: '#1e1b4b',
+    hemiIntensity: 0.88,
+    keyColor: '#fff4de',
+    keyIntensity: 2.35,
+    keyPosition: [3.8, 7.2, 5.6],
     fillColor: '#60a5fa',
-    fillIntensity: 0.9,
+    fillIntensity: 1.15,
     rimColor: '#fbbf24',
-    rimIntensity: 1.5,
-    envIntensity: 0.85,
+    rimIntensity: 2.15,
+    envIntensity: 1.05,
   },
   birthdayRoomCozy: {
     label: 'Birthday Room Cozy',
@@ -161,11 +161,13 @@ export const LightingPresets: React.FC<{
       <pointLight position={[-4.5, 2.8, 3.2]} intensity={cfg.fillIntensity} color={cfg.fillColor} distance={14} />
       <pointLight position={[3.8, 3.6, -3.5]} intensity={cfg.rimIntensity} color={cfg.rimColor} distance={14} />
 
-      {/* Lightweight procedural IBL Lightformers for eye catchlights & glossy cake/balloon highlights */}
-      <Environment resolution={128} environmentIntensity={cfg.envIntensity}>
-        <Lightformer form="circle" intensity={2.2} position={[0, 4.5, 2.5]} scale={4} color="#fff7ed" />
-        <Lightformer form="rect" intensity={1.4} position={[-5, 1.5, 2]} scale={[3, 5, 1]} color={cfg.fillColor} />
-        <Lightformer form="rect" intensity={1.5} position={[5, 1.8, -1.5]} scale={[3, 5, 1]} color={cfg.rimColor} />
+      {/* Crisp High-Res IBL Lightformers for realistic eye corneal catchlights & PBR cloth/skin sheen */}
+      <Environment resolution={256} environmentIntensity={cfg.envIntensity}>
+        <Lightformer form="circle" intensity={2.8} position={[0, 4.4, 3.0]} scale={3.6} color="#fff7ed" />
+        <Lightformer form="circle" intensity={7.5} position={[0.42, 1.48, 2.5]} scale={0.18} color="#ffffff" />
+        <Lightformer form="circle" intensity={2.2} position={[-1.8, 2.2, 4.5]} scale={0.55} color="#ffffff" />
+        <Lightformer form="rect" intensity={1.55} position={[-5, 1.5, 2]} scale={[3, 5, 1]} color={cfg.fillColor} />
+        <Lightformer form="rect" intensity={1.75} position={[5, 1.8, -1.5]} scale={[3, 5, 1]} color={cfg.rimColor} />
       </Environment>
     </>
   );
