@@ -1,9 +1,10 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { useGLTF, useTexture } from '@react-three/drei';
+import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { CHARACTER_ASSET_SPEC, DRACO_DECODER_PATH, TEXTURE_ASSETS } from '../assets/assetManifest';
+import { CHARACTER_ASSET_SPEC, TEXTURE_ASSETS } from '../assets/assetManifest';
+import { preloadOptimizedGLTF, useOptimizedGLTF } from '../assets/configureLoaders';
 import { type CharacterAnimationState } from './animationStates';
 import { BoyCharacterController, type CharacterRigReport } from './BoyCharacterController';
 
@@ -61,7 +62,7 @@ function LoadedBoyModel({
   onAnimationComplete?: (state: CharacterAnimationState) => void;
   onRigReport?: (report: CharacterRigReport) => void;
 }) {
-  const gltf = useGLTF(url, DRACO_DECODER_PATH);
+  const gltf = useOptimizedGLTF(url);
   const contactGlowTex = useTexture(TEXTURE_ASSETS.particleGlow);
 
   const contactShadowMat = useMemo(() => {
@@ -76,8 +77,9 @@ function LoadedBoyModel({
 
   useEffect(() => () => contactShadowMat.dispose(), [contactShadowMat]);
 
-  const clonedScene = useMemo(() => {
+  const { clonedScene, disposableMats } = useMemo(() => {
     const cloned = cloneSkinned(gltf.scene);
+    const mats: THREE.Material[] = [];
     cloned.traverse((obj) => {
       if ((obj as THREE.Mesh).isMesh) {
         const mesh = obj as THREE.Mesh;
@@ -101,7 +103,6 @@ function LoadedBoyModel({
             phys.sheenColor = new THREE.Color('#ffffff');
             phys.envMapIntensity = 0.85;
           } else if (mesh.name.includes('Head') || mesh.name.includes('Hands') || mesh.name.includes('Neck') || mesh.name === 'Eyelids_Mesh') {
-            // Soft warm subsurface-scatter feel on skin with T-zone / cheek sheen
             phys.sheen = 0.36;
             phys.sheenRoughness = 0.52;
             phys.sheenColor = new THREE.Color('#ff9675');
@@ -140,11 +141,18 @@ function LoadedBoyModel({
           }
           phys.needsUpdate = true;
           mesh.material = phys;
+          mats.push(phys);
         }
       }
     });
-    return cloned;
+    return { clonedScene: cloned, disposableMats: mats };
   }, [gltf.scene, castShadow]);
+
+  useEffect(() => {
+    return () => {
+      disposableMats.forEach((m) => m.dispose());
+    };
+  }, [disposableMats]);
 
   const controller = useMemo(
     () => new BoyCharacterController(clonedScene, gltf.animations ?? []),
@@ -208,7 +216,7 @@ class CharacterModelErrorBoundary extends React.Component<
 const KNOWN_READY_CHARACTER_URLS = new Set<string>([CHARACTER_ASSET_SPEC.path]);
 
 // Preload primary character GLB so Intro & Story render immediately
-useGLTF.preload(CHARACTER_ASSET_SPEC.path, DRACO_DECODER_PATH);
+preloadOptimizedGLTF(CHARACTER_ASSET_SPEC.path);
 
 export const BoyCharacter: React.FC<BoyCharacterProps> = ({
   modelUrl = CHARACTER_ASSET_SPEC.path,

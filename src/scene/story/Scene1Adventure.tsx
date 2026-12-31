@@ -24,6 +24,7 @@ export const Scene1Adventure: React.FC<{ reducedMotion?: boolean; isLowPower?: b
         lanternCount={isLowPower ? 5 : 8}
         sparkleCount={isLowPower ? 20 : 45}
         reducedMotion={reducedMotion}
+        isLowPower={isLowPower}
       />
 
       {/* Glowing stepping-stone pathway leading into the story */}
@@ -39,10 +40,12 @@ export const Scene1Adventure: React.FC<{ reducedMotion?: boolean; isLowPower?: b
         </mesh>
       ))}
 
-      <GoldenLanternProp position={[-1.25, 0, -31.8]} scale={0.9} />
-      <GoldenLanternProp position={[1.3, 0, -29.6]} scale={0.88} />
+      <GoldenLanternProp position={[-1.25, 0, -31.8]} scale={0.9} isLowPower={isLowPower} />
+      <GoldenLanternProp position={[1.3, 0, -29.6]} scale={0.88} isLowPower={isLowPower} />
       <BuntingGarlandProp position={[0, 2.7, -31.0]} scale={1.05} />
-      <BalloonsProp items={SCENE1_BALLOONS} reducedMotion={reducedMotion} />
+      <BalloonsProp items={SCENE1_BALLOONS} reducedMotion={reducedMotion} isLowPower={isLowPower} />
     </group>
   );
 };
+
+export default Scene1Adventure;

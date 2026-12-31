@@ -44,7 +44,7 @@ if (typeof globalThis.FileReader === 'undefined') {
 }
 
 const OUT_DIR = path.resolve('public/models/character');
-const TEX_OUT_DIR = path.resolve('public/textures/character');
+const TEX_OUT_DIR = path.resolve('scripts/.character-textures');
 
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));

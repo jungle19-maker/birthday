@@ -8,12 +8,18 @@ export default defineConfig({
     open: false,
   },
   build: {
-    chunkSizeWarningLimit: 1200,
+    chunkSizeWarningLimit: 900,
+    target: 'es2020',
+    minify: 'esbuild',
     rollupOptions: {
       output: {
         manualChunks: {
-          three: ['three', '@react-three/fiber', '@react-three/drei', '@react-three/postprocessing', 'postprocessing'],
-          motion: ['framer-motion', 'gsap', 'lenis'],
+          'react-vendor': ['react', 'react-dom'],
+          'three-core': ['three', '@react-three/fiber'],
+          'three-drei': ['@react-three/drei'],
+          'three-fx': ['@react-three/postprocessing', 'postprocessing'],
+          motion: ['framer-motion'],
+          'story-scroll': ['gsap', 'lenis'],
         },
       },
     },

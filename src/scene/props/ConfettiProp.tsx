@@ -51,16 +51,27 @@ export const ConfettiProp: React.FC<ConfettiPropProps> = ({
   }, [count, spread, originY]);
 
   useEffect(() => {
-    if (!meshRef.current) return;
+    const inst = meshRef.current;
+    if (!inst) return;
     const color = new THREE.Color();
     for (let i = 0; i < count; i++) {
       color.set(CONFETTI_COLORS[i % CONFETTI_COLORS.length]);
-      meshRef.current.setColorAt(i, color);
+      inst.setColorAt(i, color);
     }
-    if (meshRef.current.instanceColor) {
-      meshRef.current.instanceColor.needsUpdate = true;
+    if (inst.instanceColor) {
+      inst.instanceColor.needsUpdate = true;
     }
   }, [count, active]);
+
+  useEffect(() => {
+    const inst = meshRef.current;
+    return () => {
+      inst?.geometry?.dispose();
+      if (inst?.material && !Array.isArray(inst.material)) {
+        inst.material.dispose();
+      }
+    };
+  }, []);
 
   useFrame((state, rawDelta) => {
     if (!meshRef.current || !active) return;

@@ -9,6 +9,7 @@ export interface GlbAssetEntry {
 }
 
 export const DRACO_DECODER_PATH = '/draco/';
+export const BASIS_TRANSCODER_PATH = '/basis/';
 
 export const CHARACTER_ASSET_SPEC = {
   id: 'swapnil-boy',
@@ -37,8 +38,8 @@ export const ENVIRONMENT_ASSETS: Record<'birthdayRoom' | 'magicalArchStage', Glb
     id: 'birthday-room',
     path: '/models/environments/birthday-room.glb',
     status: 'ready',
-    triangles: 15574,
-    sizeBytes: 745608,
+    triangles: 9906,
+    sizeBytes: 136620,
     license: 'Original Project Asset',
     namedNodes: ['Room_WoodFloor', 'Room_OuterSkirt', 'Room_Rug', 'Room_BackWall', 'Room_CakeTable', 'Room_NeonHalo'],
   },
@@ -46,8 +47,8 @@ export const ENVIRONMENT_ASSETS: Record<'birthdayRoom' | 'magicalArchStage', Glb
     id: 'magical-arch-stage',
     path: '/models/environments/magical-arch-stage.glb',
     status: 'ready',
-    triangles: 4352,
-    sizeBytes: 194452,
+    triangles: 3512,
+    sizeBytes: 81400,
     license: 'Original Project Asset',
     namedNodes: [
       'Magic_GroundDisc',
@@ -68,8 +69,8 @@ export const PROP_ASSETS: Record<
     id: 'balloons',
     path: '/models/props/balloons.glb',
     status: 'ready',
-    triangles: 3752,
-    sizeBytes: 40172,
+    triangles: 2960,
+    sizeBytes: 27396,
     license: 'Original Project Asset',
     namedNodes: ['Balloon_Single', 'Balloon_Cluster'],
   },
@@ -77,8 +78,8 @@ export const PROP_ASSETS: Record<
     id: 'birthday-cake',
     path: '/models/props/birthday-cake.glb',
     status: 'ready',
-    triangles: 13676,
-    sizeBytes: 213384,
+    triangles: 5216,
+    sizeBytes: 59444,
     license: 'Original Project Asset',
     namedNodes: [
       'CakeStand',
@@ -94,8 +95,8 @@ export const PROP_ASSETS: Record<
     id: 'candles',
     path: '/models/props/candles.glb',
     status: 'ready',
-    triangles: 3200,
-    sizeBytes: 118300,
+    triangles: 1920,
+    sizeBytes: 33604,
     license: 'Original Project Asset',
     namedNodes: [
       'CandleAnchor_0',
@@ -114,8 +115,8 @@ export const PROP_ASSETS: Record<
     id: 'photo-frame',
     path: '/models/props/photo-frame.glb',
     status: 'ready',
-    triangles: 3428,
-    sizeBytes: 338188,
+    triangles: 2556,
+    sizeBytes: 115300,
     license: 'Original Project Asset',
     namedNodes: ['Frame_Matte', 'Frame_Back', 'PhotoSurface'],
   },
@@ -123,8 +124,8 @@ export const PROP_ASSETS: Record<
     id: 'decorative-props',
     path: '/models/props/decorative-props.glb',
     status: 'ready',
-    triangles: 4655,
-    sizeBytes: 279932,
+    triangles: 4559,
+    sizeBytes: 62804,
     license: 'Original Project Asset',
     namedNodes: [
       'GoldenLantern',
@@ -141,7 +142,14 @@ export const TEXTURE_ASSETS = {
   particleGlow: '/textures/particle-glow.webp',
   bokehStar: '/textures/bokeh-star.webp',
   woodFloorAlbedo: '/textures/wood-floor-albedo.webp',
+  woodFloorNormal: '/textures/wood-floor-normal.webp',
   woodFloorRoughness: '/textures/wood-floor-roughness.webp',
+  frameWoodAlbedo: '/textures/frame-wood-albedo.webp',
+  frameWoodNormal: '/textures/frame-wood-normal.webp',
+  frameWoodRoughness: '/textures/frame-wood-roughness.webp',
+  frameGoldNormal: '/textures/frame-gold-normal.webp',
+  frameGoldRoughness: '/textures/frame-gold-roughness.webp',
+  frameMatAlbedo: '/textures/frame-mat-albedo.webp',
   frostingNormal: '/textures/frosting-normal.webp',
   fabricWeave: '/textures/fabric-weave.webp',
 } as const;

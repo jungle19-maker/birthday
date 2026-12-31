@@ -1,19 +1,20 @@
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Sparkles, useGLTF, useTexture } from '@react-three/drei';
+import { Sparkles, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import {
-  DRACO_DECODER_PATH,
   ENVIRONMENT_ASSETS,
   PROP_ASSETS,
   TEXTURE_ASSETS,
 } from '../assets/assetManifest';
+import { useOptimizedGLTF } from '../assets/configureLoaders';
 
 export interface MagicalEnvironmentProps {
   position?: [number, number, number];
   lanternCount?: number;
   sparkleCount?: number;
   reducedMotion?: boolean;
+  isLowPower?: boolean;
 }
 
 export const MagicalEnvironment: React.FC<MagicalEnvironmentProps> = ({
@@ -21,9 +22,10 @@ export const MagicalEnvironment: React.FC<MagicalEnvironmentProps> = ({
   lanternCount = 8,
   sparkleCount = 48,
   reducedMotion = false,
+  isLowPower = false,
 }) => {
-  const stageGltf = useGLTF(ENVIRONMENT_ASSETS.magicalArchStage.path, DRACO_DECODER_PATH);
-  const propsGltf = useGLTF(PROP_ASSETS.decorativeProps.path, DRACO_DECODER_PATH);
+  const stageGltf = useOptimizedGLTF(ENVIRONMENT_ASSETS.magicalArchStage.path);
+  const propsGltf = useOptimizedGLTF(PROP_ASSETS.decorativeProps.path);
   const glowTex = useTexture(TEXTURE_ASSETS.particleGlow);
   const lanternsGroupRef = useRef<THREE.Group>(null);
   const starRef = useRef<THREE.Object3D | null>(null);
@@ -33,14 +35,14 @@ export const MagicalEnvironment: React.FC<MagicalEnvironmentProps> = ({
     cloned.traverse((obj) => {
       if ((obj as THREE.Mesh).isMesh) {
         obj.receiveShadow = true;
-        obj.castShadow = obj.name !== 'Magic_GroundDisc';
+        obj.castShadow = !isLowPower && obj.name !== 'Magic_GroundDisc';
       }
       if (obj.name === 'Magic_ArchStar') {
         starRef.current = obj;
       }
     });
     return cloned;
-  }, [stageGltf.scene]);
+  }, [stageGltf.scene, isLowPower]);
 
   const lanternTemplate = useMemo(() => {
     const found = propsGltf.scene.getObjectByName('PaperLantern');

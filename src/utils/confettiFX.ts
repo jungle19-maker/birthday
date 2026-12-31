@@ -62,6 +62,21 @@ export function burstAtScreenPoint(clientX: number, clientY: number, colors = RA
   });
 }
 
+export function launchChorusMicroBurst() {
+  if (prefersReducedMotion() || typeof window === 'undefined') return;
+  confetti({
+    particleCount: 22,
+    spread: 68,
+    startVelocity: 26,
+    decay: 0.9,
+    gravity: 0.65,
+    origin: { x: 0.5, y: 0.42 },
+    colors: ['#ff4d94', '#fbbf24', '#ffffff', '#c084fc'],
+    scalar: 0.85,
+    ticks: 110,
+  });
+}
+
 export function launchFireworksSalvo() {
   if (prefersReducedMotion()) return;
   const positions = [

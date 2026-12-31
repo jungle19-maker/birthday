@@ -1,6 +1,6 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Sparkles, useGLTF } from '@react-three/drei';
+import { Sparkles, Stars } from '@react-three/drei';
 import { motion } from 'framer-motion';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -14,44 +14,54 @@ import {
   Wind,
 } from 'lucide-react';
 import * as THREE from 'three';
+import { AnimatedBlessingQuote } from '../components/AnimatedBlessingQuote';
 import { AnimatedEnglishLyrics } from '../components/AnimatedEnglishLyrics';
+import { LoadingScreen } from '../components/LoadingScreen';
 import { MusicControlBar } from '../components/MusicControlBar';
 import { WebGLErrorBoundary } from '../components/shared/WebGLErrorBoundary';
+import { getLyricAtTime } from '../data/birthdaySongLyrics';
 import {
   CHARACTER_ASSET_SPEC,
-  DRACO_DECODER_PATH,
   ENVIRONMENT_ASSETS,
   PROP_ASSETS,
 } from '../scene/assets/assetManifest';
+import { initKtx2Support, preloadOptimizedGLTF } from '../scene/assets/configureLoaders';
 import { type CharacterAnimationState } from '../scene/character/animationStates';
 import { BoyCharacter } from '../scene/character/BoyCharacter';
 import { type CharacterRigReport } from '../scene/character/BoyCharacterController';
+import { VolumetricLightBeam } from '../scene/effects/VolumetricLightBeam';
 import { Scene1Adventure } from '../scene/story/Scene1Adventure';
-import { Scene2PlayfulRun } from '../scene/story/Scene2PlayfulRun';
-import { Scene2Memories } from '../scene/story/Scene2Memories';
-import { Scene3BirthdayCake } from '../scene/story/Scene3BirthdayCake';
-import { Scene4DanceParty } from '../scene/story/Scene4DanceParty';
-import { Scene6StarlightBridge } from '../scene/story/Scene6StarlightBridge';
-import { Scene5FinalSurprise } from '../scene/story/Scene5FinalSurprise';
 import { StoryLightingRig } from '../scene/story/StoryLightingRig';
 import {
   evaluateStoryFrame,
   STORY_SCENES,
   type StorySceneId,
 } from '../scene/story/storyTimeline';
-import { launchFireworksSalvo, launchSurpriseExplosion } from '../utils/confettiFX';
+import {
+  launchChorusMicroBurst,
+  launchFireworksSalvo,
+  launchSurpriseExplosion,
+} from '../utils/confettiFX';
 import { soundEngine, type SoundState } from '../utils/soundEngine';
+
+const LazyScene2PlayfulRun = lazy(() => import('../scene/story/Scene2PlayfulRun'));
+const LazyScene2Memories = lazy(() => import('../scene/story/Scene2Memories'));
+const LazyScene3BirthdayCake = lazy(() => import('../scene/story/Scene3BirthdayCake'));
+const LazyScene4DanceParty = lazy(() => import('../scene/story/Scene4DanceParty'));
+const LazyScene6StarlightBridge = lazy(() => import('../scene/story/Scene6StarlightBridge'));
+const LazyScene5FinalSurprise = lazy(() => import('../scene/story/Scene5FinalSurprise'));
+const LazyCinematicPostProcessing = lazy(() =>
+  import('../scene/effects/CinematicPostProcessing').then((m) => ({
+    default: m.CinematicPostProcessing,
+  }))
+);
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Warm-preload all 3D journey GLBs so transitions from Intro -> Celebration never stall
-useGLTF.preload(CHARACTER_ASSET_SPEC.path, DRACO_DECODER_PATH);
-useGLTF.preload(ENVIRONMENT_ASSETS.magicalArchStage.path, DRACO_DECODER_PATH);
-useGLTF.preload(PROP_ASSETS.decorativeProps.path, DRACO_DECODER_PATH);
-useGLTF.preload(PROP_ASSETS.photoFrame.path, DRACO_DECODER_PATH);
-useGLTF.preload(PROP_ASSETS.birthdayCake.path, DRACO_DECODER_PATH);
-useGLTF.preload(PROP_ASSETS.candles.path, DRACO_DECODER_PATH);
-useGLTF.preload(PROP_ASSETS.balloons.path, DRACO_DECODER_PATH);
+// Preload ONLY Chapter 1 GLBs eagerly so /celebration mounts cleanly without saturating network
+preloadOptimizedGLTF(CHARACTER_ASSET_SPEC.path);
+preloadOptimizedGLTF(ENVIRONMENT_ASSETS.magicalArchStage.path);
+preloadOptimizedGLTF(PROP_ASSETS.decorativeProps.path);
 
 const FILM_DURATION_SECONDS = 58;
 
@@ -64,8 +74,10 @@ export interface CelebrationStoryPageProps {
 
 interface StoryWorld3DProps {
   progressRef: React.MutableRefObject<number>;
+  snapNextFrameRef: React.MutableRefObject<boolean>;
   pointerLookRef: React.MutableRefObject<{ x: number; y: number }>;
   activeScene: StorySceneId;
+  unlockedMaxScene: number;
   reducedMotion: boolean;
   isLowPower: boolean;
   cakeReveal: number;
@@ -80,8 +92,10 @@ interface StoryWorld3DProps {
 
 const StoryWorld3D: React.FC<StoryWorld3DProps> = ({
   progressRef,
+  snapNextFrameRef,
   pointerLookRef,
   activeScene,
+  unlockedMaxScene,
   reducedMotion,
   isLowPower,
   cakeReveal,
@@ -101,18 +115,24 @@ const StoryWorld3D: React.FC<StoryWorld3DProps> = ({
   const lookVecRef = useRef({ x: 0, y: 0 });
   const lookAtVec = useMemo(() => new THREE.Vector3(0, 1.04, -33.2), []);
   const orbitPosVec = useMemo(() => new THREE.Vector3(), []);
+  const cakeZoomCamVec = useMemo(() => new THREE.Vector3(), []);
+  const cakeZoomLookVec = useMemo(() => new THREE.Vector3(), []);
 
   const isPortrait = size.width / Math.max(1, size.height) < 0.95;
 
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
     const evaluated = evaluateStoryFrame(progressRef.current, isPortrait);
-    const jumped = Math.abs(evaluated.progress - prevProgressRef.current) > 0.07;
+    const forceSnap = snapNextFrameRef.current;
+    snapNextFrameRef.current = false;
+    const jumped = forceSnap || Math.abs(evaluated.progress - prevProgressRef.current) > 0.07;
     prevProgressRef.current = evaluated.progress;
 
     const damp = jumped || reducedMotion ? 1 : 1 - Math.exp(-6.8 * delta);
 
     const targetCamPos = evaluated.camPos.clone();
+    const targetLookAt = evaluated.camLookAt.clone();
+    let targetFov = evaluated.fov;
 
     // Silky-smooth orbital sweep entry/exit blend in Chapter 5 (Dance Floor)
     const p = evaluated.progress;
@@ -130,23 +150,38 @@ const StoryWorld3D: React.FC<StoryWorld3DProps> = ({
       targetCamPos.lerp(orbitPosVec, orbitBlend);
     }
 
-    if (!isLowPower && !reducedMotion && orbitBlend < 0.25) {
+    // Smooth cinematic zoom when interacting with BLOW CANDLES or CUT THE CAKE (both Swap & Cake visible)
+    const cakeInteracting =
+      !reducedMotion &&
+      (overrideAnim === 'blowing_candles' || overrideAnim === 'cake_cutting');
+    if (cakeInteracting) {
+      cakeZoomCamVec.set(
+        (overrideAnim === 'blowing_candles' ? -0.08 : 0.14) + (isPortrait ? 0.24 : 0),
+        isPortrait ? 1.86 : 1.66,
+        isPortrait ? 2.65 : 1.52
+      );
+      cakeZoomLookVec.set(0.08, 1.18, -1.68);
+      targetCamPos.copy(cakeZoomCamVec);
+      targetLookAt.copy(cakeZoomLookVec);
+      targetFov = isPortrait ? 48 : 40;
+    } else if (!isLowPower && !reducedMotion && orbitBlend < 0.25) {
       targetCamPos.x += pointerLookRef.current.x * 0.12;
       targetCamPos.y += pointerLookRef.current.y * 0.06;
     }
 
-    if (damp >= 1) {
+    const camDamp = cakeInteracting && !forceSnap ? 1 - Math.exp(-3.8 * delta) : damp;
+    if (camDamp >= 1) {
       camera.position.copy(targetCamPos);
-      lookAtVec.copy(evaluated.camLookAt);
+      lookAtVec.copy(targetLookAt);
     } else {
-      camera.position.lerp(targetCamPos, damp);
-      lookAtVec.lerp(evaluated.camLookAt, damp);
+      camera.position.lerp(targetCamPos, camDamp);
+      lookAtVec.lerp(targetLookAt, camDamp);
     }
     camera.lookAt(lookAtVec);
 
     const pCam = camera as THREE.PerspectiveCamera;
-    if (pCam.isPerspectiveCamera && Math.abs(pCam.fov - evaluated.fov) > 0.05) {
-      pCam.fov = damp >= 1 ? evaluated.fov : THREE.MathUtils.lerp(pCam.fov, evaluated.fov, damp);
+    if (pCam.isPerspectiveCamera && Math.abs(pCam.fov - targetFov) > 0.05) {
+      pCam.fov = camDamp >= 1 ? targetFov : THREE.MathUtils.lerp(pCam.fov, targetFov, camDamp);
       pCam.updateProjectionMatrix();
     }
 
@@ -180,14 +215,33 @@ const StoryWorld3D: React.FC<StoryWorld3DProps> = ({
       <StoryLightingRig
         progressRef={progressRef}
         shadows={!isLowPower}
-        shadowMapSize={isLowPower ? 1024 : 2048}
+        shadowMapSize={isLowPower ? 512 : 1024}
+        isLowPower={isLowPower}
       />
 
-      {/* Continuous walkway spanning all 7 character journey chapters (-40 -> +22) */}
+      {/* Continuous glossy deep-violet walkway spanning all 7 journey chapters (-40 -> +22) */}
       <mesh position={[0, -0.02, -9]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[16, 62]} />
-        <meshStandardMaterial color="#0b0f29" roughness={0.92} />
+        <meshPhysicalMaterial
+          color="#130a32"
+          roughness={0.46}
+          metalness={0.08}
+          clearcoat={isLowPower ? 0 : 0.32}
+          clearcoatRoughness={0.32}
+        />
       </mesh>
+
+      {!reducedMotion && (
+        <Stars
+          radius={44}
+          depth={28}
+          count={isLowPower ? 260 : 750}
+          factor={2.4}
+          saturation={0.5}
+          fade
+          speed={0.4}
+        />
+      )}
 
       <Suspense fallback={null}>
         <group ref={characterHolderRef} position={[0, 0, -33.6]}>
@@ -201,43 +255,96 @@ const StoryWorld3D: React.FC<StoryWorld3DProps> = ({
           />
         </group>
 
-        <Scene1Adventure reducedMotion={reducedMotion} isLowPower={isLowPower} />
+        <group visible={activeScene <= 3}>
+          <Scene1Adventure reducedMotion={reducedMotion} isLowPower={isLowPower} />
+        </group>
       </Suspense>
 
-      <Suspense fallback={null}>
-        <Scene2PlayfulRun reducedMotion={reducedMotion} />
-        <Scene2Memories reducedMotion={reducedMotion} isPortrait={isPortrait} />
-        <Scene3BirthdayCake
-          cakeReveal={cakeReveal}
-          litStates={candlesLit}
-          cakeCut={cakeCut}
-          onBlowCandle={onBlowCandle}
-          onCutCake={onCutCake}
-          reducedMotion={reducedMotion}
-        />
-        <Scene4DanceParty
-          confettiActive={activeScene === 5}
-          reducedMotion={reducedMotion}
-          isLowPower={isLowPower}
-        />
-        <Scene6StarlightBridge reducedMotion={reducedMotion} isLowPower={isLowPower} />
-        <Scene5FinalSurprise
-          confettiActive={activeScene === 7}
-          reducedMotion={reducedMotion}
-          isLowPower={isLowPower}
-        />
+      {unlockedMaxScene >= 2 && (
+        <Suspense fallback={null}>
+          <group visible={activeScene <= 4}>
+            <LazyScene2PlayfulRun reducedMotion={reducedMotion} isLowPower={isLowPower} />
+          </group>
+        </Suspense>
+      )}
+      {unlockedMaxScene >= 3 && (
+        <Suspense fallback={null}>
+          <group visible={activeScene >= 1 && activeScene <= 5}>
+            <LazyScene2Memories reducedMotion={reducedMotion} isLowPower={isLowPower} isPortrait={isPortrait} />
+          </group>
+        </Suspense>
+      )}
+      {unlockedMaxScene >= 4 && (
+        <Suspense fallback={null}>
+          <group visible={activeScene >= 2 && activeScene <= 6}>
+            <LazyScene3BirthdayCake
+              cakeReveal={cakeReveal}
+              litStates={candlesLit}
+              cakeCut={cakeCut}
+              onBlowCandle={onBlowCandle}
+              onCutCake={onCutCake}
+              reducedMotion={reducedMotion}
+              isLowPower={isLowPower}
+            />
+          </group>
+        </Suspense>
+      )}
+      {unlockedMaxScene >= 5 && (
+        <Suspense fallback={null}>
+          <group visible={activeScene >= 3 && activeScene <= 6}>
+            <LazyScene4DanceParty
+              confettiActive={activeScene === 5}
+              reducedMotion={reducedMotion}
+              isLowPower={isLowPower}
+            />
+            <VolumetricLightBeam
+              position={[0, 2.3, 2.5]}
+              topRadius={0.32}
+              bottomRadius={1.7}
+              height={4.4}
+              color="#f472b6"
+              opacity={0.065}
+              reducedMotion={reducedMotion}
+              isLowPower={isLowPower}
+            />
+          </group>
+        </Suspense>
+      )}
+      {unlockedMaxScene >= 6 && (
+        <Suspense fallback={null}>
+          <group visible={activeScene >= 4}>
+            <LazyScene6StarlightBridge reducedMotion={reducedMotion} isLowPower={isLowPower} />
+          </group>
+        </Suspense>
+      )}
+      {unlockedMaxScene >= 7 && (
+        <Suspense fallback={null}>
+          <group visible={activeScene >= 5}>
+            <LazyScene5FinalSurprise
+              confettiActive={activeScene === 7}
+              reducedMotion={reducedMotion}
+              isLowPower={isLowPower}
+            />
+          </group>
+        </Suspense>
+      )}
 
-        {!reducedMotion && (
-          <Sparkles
-            count={isLowPower ? 35 : 85}
-            scale={[11, 5, 52]}
-            position={[0, 2.2, -9]}
-            size={2.2}
-            speed={0.3}
-            color="#fde047"
-          />
-        )}
-      </Suspense>
+      {!reducedMotion && (
+        <Sparkles
+          count={isLowPower ? 26 : 70}
+          scale={[11, 5, 52]}
+          position={[0, 2.2, -9]}
+          size={2.2}
+          speed={0.3}
+          color="#fde047"
+        />
+      )}
+
+      {!reducedMotion && !isLowPower && (
+        <Suspense fallback={null}>
+          <LazyCinematicPostProcessing enabled isLowPower={isLowPower} bloomIntensity={0.34} />
+        </Suspense>
+      )}
     </>
   );
 };
@@ -251,11 +358,14 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
   const scrollRootRef = useRef<HTMLDivElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const progressRef = useRef(0);
+  const snapNextFrameRef = useRef(false);
   const pointerLookRef = useRef({ x: 0, y: 0 });
   const manualOverrideRef = useRef<{ blown: boolean; cut: boolean }>({ blown: false, cut: false });
   const prevLitCountRef = useRef(0);
   const actionTimersRef = useRef<number[]>([]);
   const finaleBurstTriggeredRef = useRef(false);
+  const lastChorusCueRef = useRef<string | null>(null);
+  const isMutedRef = useRef(false);
 
   const scheduleActionTimeout = useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(fn, ms);
@@ -270,6 +380,7 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
   }, []);
 
   const [activeScene, setActiveScene] = useState<StorySceneId>(1);
+  const [unlockedMaxScene, setUnlockedMaxScene] = useState<number>(2);
   const [scrollPct, setScrollPct] = useState(0);
   const [cakeReveal, setCakeReveal] = useState(0);
   const [candlesLit, setCandlesLit] = useState<boolean[]>([false, false, false, false, false]);
@@ -281,8 +392,45 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
   const [rigReady, setRigReady] = useState(false);
 
   useEffect(() => {
-    return soundEngine.subscribe(setSoundState);
-  }, []);
+    isMutedRef.current = soundState.isMuted;
+  }, [soundState.isMuted]);
+
+  // Progressive scene streaming: once Chapter 1 mounts cleanly, unlock remaining chapters sequentially
+  useEffect(() => {
+    if (!rigReady || unlockedMaxScene >= 7) return;
+    const timer = window.setTimeout(() => {
+      setUnlockedMaxScene((prev) => Math.min(7, prev + 1));
+    }, 320);
+    return () => window.clearTimeout(timer);
+  }, [rigReady, unlockedMaxScene]);
+
+  useEffect(() => {
+    setUnlockedMaxScene((prev) => Math.max(prev, Math.min(7, activeScene + 1)));
+  }, [activeScene]);
+
+  // Pause GSAP ticker cleanly when tab is hidden to stop background GPU/CPU work
+  useEffect(() => {
+    if (!isPageVisible) {
+      gsap.ticker.sleep();
+    } else {
+      gsap.ticker.wake();
+    }
+  }, [isPageVisible]);
+
+  useEffect(() => {
+    return soundEngine.subscribe((next) => {
+      setSoundState(next);
+      if (next.isPlaying && !next.isMuted && next.volume > 0 && isPageVisible && !reducedMotion) {
+        const cue = getLyricAtTime(next.songTime);
+        if (cue.id !== lastChorusCueRef.current) {
+          lastChorusCueRef.current = cue.id;
+          if (cue.isChorusPeak) {
+            launchChorusMicroBurst();
+          }
+        }
+      }
+    });
+  }, [isPageVisible, reducedMotion]);
 
   // Ensure background song starts smoothly on entry / mobile first gesture unless user turned it off
   useEffect(() => {
@@ -317,7 +465,7 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
         trigger: rootEl,
         start: 'top top',
         end: 'bottom bottom',
-        scrub: reducedMotion ? 0.08 : 0.85,
+        scrub: true,
         onUpdate: (self) => {
           const p = self.progress;
           progressRef.current = p;
@@ -335,7 +483,7 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
                 prevLitCountRef.current = 0;
               }
             } else if (frame.litTargetCount !== prevLitCountRef.current) {
-              if (frame.litTargetCount > prevLitCountRef.current && !soundState.isMuted) {
+              if (frame.litTargetCount > prevLitCountRef.current && !isMutedRef.current) {
                 soundEngine.playSparkle(frame.litTargetCount);
               }
               prevLitCountRef.current = frame.litTargetCount;
@@ -366,7 +514,7 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
       lenis.destroy();
       lenisRef.current = null;
     };
-  }, [reducedMotion, soundState.isMuted]);
+  }, [reducedMotion]);
 
   // Auto-Play Cinema Director Reel: glides continuously like a 3D animated movie
   useEffect(() => {
@@ -421,6 +569,16 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
       const rootEl = scrollRootRef.current;
       if (!rootEl) return;
       const clamped = Math.min(1, Math.max(0, progress));
+      if (immediate) {
+        const isPortrait = window.innerWidth / Math.max(1, window.innerHeight) < 0.95;
+        const frame = evaluateStoryFrame(clamped, isPortrait);
+        snapNextFrameRef.current = true;
+        progressRef.current = clamped;
+        setActiveScene(frame.scene);
+        setUnlockedMaxScene((prev) => Math.max(prev, Math.min(7, frame.scene + 1)));
+        setScrollPct(Math.round(clamped * 100));
+        setCakeReveal(frame.cakeReveal);
+      }
       const maxScroll = Math.max(1, rootEl.scrollHeight - window.innerHeight);
       const targetY = Math.round(clamped * maxScroll);
       if (lenisRef.current) {
@@ -431,6 +589,7 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
       } else {
         window.scrollTo({ top: targetY, behavior: immediate || reducedMotion ? 'auto' : 'smooth' });
       }
+      ScrollTrigger.update();
     },
     [reducedMotion]
   );
@@ -439,6 +598,7 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
     const meta = STORY_SCENES.find((s) => s.id === sceneId);
     if (!meta) return;
     setIsPlayingFilm(false);
+    setUnlockedMaxScene((prev) => Math.max(prev, Math.min(7, sceneId + 1)));
     scrollToProgress(meta.previewProgress, true);
   };
 
@@ -504,7 +664,7 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
         pointerLookRef.current.x = (e.clientX / window.innerWidth) * 2 - 1;
         pointerLookRef.current.y = -((e.clientY / window.innerHeight) * 2 - 1);
       }}
-      className="relative w-full h-[784vh] bg-[#090d26] text-white select-none"
+      className="relative w-full h-[784vh] bg-[#13092e] text-white select-none"
     >
       {/* Persistent Sticky 3D Movie Canvas */}
       <div className="sticky top-0 h-[100dvh] w-full overflow-hidden">
@@ -530,12 +690,13 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
           }
         >
           <Canvas
-            shadows={!isLowPower ? 'soft' : true}
-            dpr={isLowPower ? [1, 1.35] : [1, 2]}
+            shadows={isLowPower ? true : 'soft'}
+            dpr={isLowPower ? [1, 1.25] : [1, 1.75]}
             camera={{ position: [1.05, 1.82, -28.4], fov: 44, near: 0.1, far: 95 }}
             frameloop={!isPageVisible ? 'demand' : 'always'}
+            onCreated={({ gl }) => initKtx2Support(gl)}
             gl={{
-              antialias: true,
+              antialias: !isLowPower,
               powerPreference: 'high-performance',
               toneMapping: THREE.ACESFilmicToneMapping,
               toneMappingExposure: 1.08,
@@ -543,8 +704,10 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
           >
             <StoryWorld3D
               progressRef={progressRef}
+              snapNextFrameRef={snapNextFrameRef}
               pointerLookRef={pointerLookRef}
               activeScene={activeScene}
+              unlockedMaxScene={unlockedMaxScene}
               reducedMotion={reducedMotion}
               isLowPower={isLowPower}
               cakeReveal={cakeReveal}
@@ -558,6 +721,8 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
             />
           </Canvas>
         </WebGLErrorBoundary>
+
+        <LoadingScreen ready={rigReady} label="LOADING 3D BIRTHDAY STORY" />
 
         {/* Subtle Top/Bottom Cinema Contrast Vignettes */}
         <div
@@ -621,6 +786,13 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
           </div>
         </div>
 
+        {/* Chapter 7 Animated Celestial Birthday Blessing Quote */}
+        {activeScene === 7 && (
+          <div className="pointer-events-none fixed inset-x-0 top-[max(5.1rem,calc(env(safe-area-inset-top)+4.2rem))] z-20 px-3 sm:px-4">
+            <AnimatedBlessingQuote reducedMotion={reducedMotion} />
+          </div>
+        )}
+
         {/* Bottom Synced English Song Lyrics & Essential Interactive Controls (no subtitles/descriptions) */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center px-3 sm:px-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center">
           <AnimatedEnglishLyrics
@@ -648,7 +820,7 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
               <button
                 type="button"
                 onClick={handleBlowCandles}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-sky-400 px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-baloo font-bold text-slate-950 shadow-lg transition hover:bg-sky-300 active:scale-95"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-gradient-to-r from-sky-400 to-cyan-300 px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-baloo font-bold text-slate-950 shadow-[0_8px_24px_rgba(56,189,248,0.4)] transition duration-200 hover:scale-105 hover:brightness-110 active:scale-95"
               >
                 <Wind className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 <span>BLOW CANDLES</span>
@@ -656,7 +828,7 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
               <button
                 type="button"
                 onClick={handleCutCake}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-gradient-to-r from-pink-500 via-rose-500 to-amber-400 px-4 sm:px-5 py-1.5 text-xs sm:text-sm font-baloo font-bold text-white shadow-[0_10px_30px_rgba(236,72,153,0.45)] transition hover:scale-105 active:scale-95"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-gradient-to-r from-pink-500 via-rose-500 to-amber-400 px-4 sm:px-5 py-1.5 text-xs sm:text-sm font-baloo font-bold text-white shadow-[0_10px_30px_rgba(236,72,153,0.5)] transition duration-200 hover:scale-105 hover:brightness-110 active:scale-95"
               >
                 <Scissors className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 <span>{cakeCut ? 'CAKE CUT! CELEBRATE' : 'CUT THE CAKE'}</span>
@@ -668,7 +840,7 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
                     handleResetCake();
                     scrollRootRef.current?.focus();
                   }}
-                  className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-white/25 bg-slate-950/75 px-3 py-1.5 text-xs font-medium text-amber-200 backdrop-blur-md active:scale-95"
+                  className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-amber-300/35 bg-slate-950/75 px-3 py-1.5 text-xs font-medium text-amber-200 backdrop-blur-md transition duration-200 hover:scale-105 hover:border-amber-300 active:scale-95"
                 >
                   <Flame className="h-3.5 w-3.5" />
                   <span>Relight</span>
