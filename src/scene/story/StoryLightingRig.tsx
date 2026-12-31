@@ -2,6 +2,7 @@ import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
+import { soundEngine } from '../../utils/soundEngine';
 
 const BG_STOPS = [
   new THREE.Color('#090d26'), // Chapter 1: Arrival
@@ -63,6 +64,7 @@ export const StoryLightingRig: React.FC<{
 
     // Track directional key near active story Z coordinate (-33.6 -> +13.0)
     const activeZ = THREE.MathUtils.lerp(-33.6, 13.0, p);
+    const beatPulse = soundEngine.getBeatPulse();
     if (keyRef.current) {
       tmpColor.copy(KEY_STOPS[i0]).lerp(KEY_STOPS[i0 + 1], t);
       keyRef.current.color.copy(tmpColor);
@@ -71,12 +73,13 @@ export const StoryLightingRig: React.FC<{
       keyRef.current.target.updateMatrixWorld();
       // Gently dim room key during candle-lighting moment in Chapter 4
       const candleDim = p >= 0.44 && p <= 0.57 ? 0.55 : 1.0;
-      keyRef.current.intensity = 1.85 * candleDim;
+      keyRef.current.intensity = (1.85 + beatPulse * 0.22) * candleDim;
     }
 
     if (rimRef.current) {
       tmpColor.copy(RIM_STOPS[i0]).lerp(RIM_STOPS[i0 + 1], t);
       rimRef.current.color.copy(tmpColor);
+      rimRef.current.intensity = 1.7 + beatPulse * 0.6;
       rimRef.current.position.set(-3.2, 3.2, activeZ - 2.8);
     }
 
@@ -84,15 +87,20 @@ export const StoryLightingRig: React.FC<{
       fillRef.current.position.set(3.2, 2.4, activeZ + 2.8);
     }
 
-    // Animated Chapter 5 Dance-Floor Party Lights
+    // Animated Chapter 5 Dance-Floor & Finale Party Lights locked to 90 BPM beat
     const partyActive = p >= 0.59 && p <= 0.75;
+    const finaleGlow = p >= 0.86 ? 0.45 : 0;
     const elapsed = state.clock.elapsedTime;
     if (partySpot1.current) {
-      partySpot1.current.intensity = partyActive ? 3.2 + Math.sin(elapsed * 5) * 1.1 : 0;
+      partySpot1.current.intensity = partyActive
+        ? 3.2 + Math.sin(elapsed * 5) * 0.9 + beatPulse * 1.4
+        : finaleGlow * (1.2 + beatPulse * 1.4);
       partySpot1.current.position.set(Math.cos(elapsed * 1.6) * 2.8, 3.2, 2.5 + Math.sin(elapsed * 1.6) * 2.0);
     }
     if (partySpot2.current) {
-      partySpot2.current.intensity = partyActive ? 3.0 + Math.cos(elapsed * 4.5) * 1.0 : 0;
+      partySpot2.current.intensity = partyActive
+        ? 3.0 + Math.cos(elapsed * 4.5) * 0.85 + beatPulse * 1.35
+        : finaleGlow * (1.1 + beatPulse * 1.35);
       partySpot2.current.position.set(-Math.cos(elapsed * 1.4) * 2.8, 3.0, 2.5 - Math.sin(elapsed * 1.4) * 2.0);
     }
   });

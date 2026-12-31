@@ -98,7 +98,7 @@ export const STORY_SCENES: SceneMetadata[] = [
   {
     id: 7,
     tag: 'CHAPTER 07 • GRAND FINALE',
-    title: 'HAPPY BIRTHDAY SWAPNIL!',
+    title: 'HAPPY BIRTHDAY SWAP ❤️!',
     subtitle: 'Wishing you endless joy, bold adventures, and an unforgettable year ahead.',
     startProgress: 0.87,
     endProgress: 1.0,

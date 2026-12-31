@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Sparkles, useGLTF, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { CURATED_PHOTOS } from '../../data/celebrationData';
+import { soundEngine } from '../../utils/soundEngine';
 import {
   CHARACTER_ASSET_SPEC,
   DRACO_DECODER_PATH,
@@ -314,6 +315,7 @@ export const IntroScene3D: React.FC<IntroScene3DProps> = ({
     const curAspect = size.width / Math.max(1, size.height);
     const curPortrait = curAspect < 0.95;
     const portraitFactor = curPortrait ? Math.min(1, (0.95 - curAspect) / 0.55) : 0;
+    const beatPulse = reducedMotion ? 0 : soundEngine.getBeatPulse();
 
     // Responsive cinematic perspective so both Swapnil AND Wooden Table + Two-Tier Cake + Frames stay framed
     const perspCam = camera as THREE.PerspectiveCamera;
@@ -439,8 +441,8 @@ export const IntroScene3D: React.FC<IntroScene3DProps> = ({
           autoLookY = pointerLookRef.current.y * 0.48;
         }
 
-        heroKeyBoost = 2.25;
-        tableHighlight = 2.35 + Math.sin(state.clock.elapsedTime * 2) * 0.35;
+        heroKeyBoost = 2.25 + beatPulse * 0.45;
+        tableHighlight = 2.35 + Math.sin(state.clock.elapsedTime * 2) * 0.3 + beatPulse * 0.55;
         desiredCamPos.set(
           0.02 + xPortraitBias + pointerLookRef.current.x * 0.16,
           1.40 + yExtra + pointerLookRef.current.y * 0.06,
@@ -456,8 +458,8 @@ export const IntroScene3D: React.FC<IntroScene3DProps> = ({
       charX = -0.44;
       charZ = 0.58;
       charRotY = Math.sin(c * Math.PI * 2) * 0.16;
-      heroKeyBoost = 2.85;
-      tableHighlight = 3.2;
+      heroKeyBoost = 2.85 + beatPulse * 0.75;
+      tableHighlight = 3.2 + beatPulse * 0.75;
       desiredCamPos.set(
         0.02 + xPortraitBias * 0.6,
         THREE.MathUtils.lerp(1.40, 1.46, c) + yExtra * 0.5,

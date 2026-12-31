@@ -1,14 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import * as THREE from 'three';
+import { AnimatedEnglishLyrics } from '../components/AnimatedEnglishLyrics';
+import { MusicControlBar } from '../components/MusicControlBar';
 import { PalaceCurtainIntro } from '../components/PalaceCurtainIntro';
 import { WebGLErrorBoundary } from '../components/shared/WebGLErrorBoundary';
 import { type CharacterRigReport } from '../scene/character/BoyCharacterController';
 import { IntroScene3D, type IntroStoryBeat } from '../scene/scenes/IntroScene3D';
 import { launchSurpriseExplosion } from '../utils/confettiFX';
-import { soundEngine } from '../utils/soundEngine';
+import { soundEngine, type SoundState } from '../utils/soundEngine';
 
 export interface HomeIntroPageProps {
   onEnterCelebration: () => void;
@@ -23,13 +25,11 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
   isPageVisible,
   isLowPower,
 }) => {
-  const [beat, setBeat] = useState<IntroStoryBeat>(reducedMotion ? 'ready' : 'entering');
+  const [, setBeat] = useState<IntroStoryBeat>(reducedMotion ? 'ready' : 'entering');
   const [curtainOpened, setCurtainOpened] = useState(reducedMotion);
-  const [voiceUnlocked, setVoiceUnlocked] = useState(false);
-  const [photoCaption, setPhotoCaption] = useState<string | null>(null);
   const [celebrating, setCelebrating] = useState(false);
   const [fadingOut, setFadingOut] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [soundState, setSoundState] = useState<SoundState>(() => soundEngine.getState());
   const [missingCharPath, setMissingCharPath] = useState<string | null>(null);
   const [rigReady, setRigReady] = useState(false);
 
@@ -38,43 +38,16 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
   const fadeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    return soundEngine.subscribe(setSoundState);
+  }, []);
+
+  useEffect(() => {
+    soundEngine.startMusic();
     return () => {
       if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current);
       if (fadeTimerRef.current !== null) window.clearTimeout(fadeTimerRef.current);
-      soundEngine.stopVoiceIntro();
     };
   }, []);
-
-  // Attempt deep male royal narrator voiceover as the dark palace curtains open;
-  // if browser autoplay requires a gesture, unlock cleanly on first tap anywhere.
-  useEffect(() => {
-    if (reducedMotion) return;
-    let cancelled = false;
-
-    const tryStartNarrator = async () => {
-      const ok = await soundEngine.playVoiceIntro();
-      if (!cancelled && ok) {
-        setVoiceUnlocked(true);
-      }
-    };
-
-    const timer = window.setTimeout(() => {
-      void tryStartNarrator();
-    }, 200);
-
-    const onFirstGesture = () => {
-      void tryStartNarrator();
-    };
-    window.addEventListener('pointerdown', onFirstGesture, { once: true, passive: true });
-    window.addEventListener('touchstart', onFirstGesture, { once: true, passive: true });
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      window.removeEventListener('pointerdown', onFirstGesture);
-      window.removeEventListener('touchstart', onFirstGesture);
-    };
-  }, [reducedMotion]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (isLowPower || reducedMotion) return;
@@ -99,20 +72,14 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
 
   const handleCurtainOpened = useCallback(() => {
     setCurtainOpened(true);
-  }, []);
-
-  const handleUnlockVoice = useCallback(() => {
-    void soundEngine.playVoiceIntro().then((ok) => {
-      if (ok) setVoiceUnlocked(true);
-    });
+    soundEngine.startMusic();
   }, []);
 
   const handleEnterClick = () => {
     if (celebrating) return;
     setCelebrating(true);
-    soundEngine.stopVoiceIntro();
-    if (!muted) {
-      soundEngine.startMusic();
+    soundEngine.startMusic();
+    if (!soundState.isMuted && soundState.volume > 0) {
       soundEngine.playUnwrap();
     }
     launchSurpriseExplosion();
@@ -128,22 +95,8 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
     }, 1050);
   };
 
-  const handleToggleSound = () => {
-    soundEngine.toggleMute();
-    setMuted((prev) => !prev);
-  };
-
   const showDateBadge = curtainOpened || reducedMotion;
   const showMainTitle = curtainOpened || reducedMotion;
-  const showSubtitle =
-    curtainOpened &&
-    (beat === 'looking_photos' ||
-      beat === 'approaching_cake' ||
-      beat === 'interacting_cake' ||
-      beat === 'waving' ||
-      beat === 'ready' ||
-      beat === 'celebrating' ||
-      reducedMotion);
 
   return (
     <div
@@ -162,10 +115,11 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
           fallback={
             <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-b from-[#160b2e] via-[#2b1055] to-[#120826] p-6 text-center">
               <p className="font-baloo text-sm tracking-[0.25em] text-amber-300">3 JANUARY</p>
-              <h1 className="mt-2 font-pacifico text-4xl sm:text-6xl rainbow-text">
-                HEY! IT&apos;S SWAPNIL&apos;S DAY!
+              <h1 className="mt-2 font-pacifico text-4xl sm:text-6xl">
+                <span className="rainbow-text">HEY! IT&apos;S SWAP&apos;S</span>{' '}
+                <span aria-hidden="true">❤️</span>{' '}
+                <span className="rainbow-text">DAY!</span>
               </h1>
-              <p className="mt-3 font-fredoka text-lg text-sky-200">LET&apos;S CELEBRATE!</p>
             </div>
           }
         >
@@ -187,7 +141,6 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
               isLowPower={isLowPower}
               pointerLookRef={pointerLookRef}
               onBeatChange={handleBeatChange}
-              onSelectPhotoCaption={setPhotoCaption}
               onMissingCharacter={handleMissingCharacter}
               onRigReport={handleRigReport}
             />
@@ -205,17 +158,12 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
         className="pointer-events-none absolute inset-x-0 bottom-0 h-40 sm:h-44 bg-gradient-to-t from-[#0b0519]/90 via-[#0b0519]/40 to-transparent"
       />
 
-      {/* Single Minimal Audio Button */}
-      <button
-        type="button"
-        onClick={handleToggleSound}
-        aria-label={muted ? 'Unmute celebration audio' : 'Mute celebration audio'}
-        className="fixed right-3 sm:right-5 top-[max(0.85rem,env(safe-area-inset-top))] z-30 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-slate-950/60 text-amber-200 backdrop-blur-md transition hover:scale-105 hover:border-amber-300/60 active:scale-95"
-      >
-        {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-      </button>
+      {/* Stylish Music ON/OFF & Volume Control Bar */}
+      <div className="fixed right-3 sm:right-5 top-[max(0.85rem,env(safe-area-inset-top))] z-30">
+        <MusicControlBar soundState={soundState} reducedMotion={reducedMotion} />
+      </div>
 
-      {/* Minimal Cinematic Intro Typography (Safe-area & non-overlapping on 360px+ mobile) */}
+      {/* Minimal Cinematic Hero Heading Only (zero subtitle clutter) */}
       <header className="pointer-events-none relative z-20 flex flex-col items-center px-4 pt-[max(3.4rem,env(safe-area-inset-top))] sm:pt-8 text-center">
         <AnimatePresence>
           {showDateBadge && (
@@ -239,39 +187,19 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
               transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
               className="mt-2.5 sm:mt-3 font-fredoka text-[1.65rem] leading-[1.12] sm:text-5xl md:text-6xl font-bold tracking-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.65)] max-w-[94vw]"
             >
-              <span className="rainbow-text">HEY! IT&apos;S SWAPNIL&apos;S DAY!</span>
+              <span className="rainbow-text">HEY! IT&apos;S SWAP&apos;S</span>{' '}
+              <span aria-hidden="true">❤️</span>{' '}
+              <span className="rainbow-text">DAY!</span>
             </motion.h1>
-          )}
-        </AnimatePresence>
-
-        <AnimatePresence>
-          {showSubtitle && (
-            <motion.p
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-              className="mt-1.5 sm:mt-2 font-baloo text-xs sm:text-xl font-semibold tracking-[0.22em] text-sky-200 drop-shadow-[0_2px_14px_rgba(0,0,0,0.7)]"
-            >
-              LET&apos;S CELEBRATE!
-            </motion.p>
           )}
         </AnimatePresence>
       </header>
 
-      {/* Bottom Interactive Caption & Primary CTA */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-        <AnimatePresence>
-          {photoCaption && (
-            <motion.p
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              className="rounded-full border border-amber-300/35 bg-slate-950/75 px-4 py-1 text-xs font-medium text-amber-200 backdrop-blur-md"
-            >
-              {photoCaption}
-            </motion.p>
-          )}
-        </AnimatePresence>
+      {/* Bottom Synced English Song Lyrics & Primary CTA */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2.5 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        {(curtainOpened || reducedMotion) && (
+          <AnimatedEnglishLyrics soundState={soundState} reducedMotion={reducedMotion} />
+        )}
         {missingCharPath && !rigReady && (
           <p className="rounded-full border border-amber-300/30 bg-slate-950/70 px-3 py-1 text-[10px] sm:text-[11px] text-amber-200/90 backdrop-blur-md">
             Awaiting character GLB: <code>{missingCharPath}</code>
@@ -297,12 +225,9 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
         )}
       </div>
 
-      {/* Opening Palace Curtain + Golden Particles + Deep Male Voiceover Sequence */}
+      {/* Opening Palace Curtain + Golden Particles Sequence */}
       <PalaceCurtainIntro
         reducedMotion={reducedMotion}
-        voiceUnlocked={voiceUnlocked}
-        isMuted={muted}
-        onUnlockVoice={handleUnlockVoice}
         onCurtainOpened={handleCurtainOpened}
       />
 
