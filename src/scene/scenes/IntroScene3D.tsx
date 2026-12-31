@@ -1,19 +1,20 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Sparkles, useGLTF, useTexture } from '@react-three/drei';
+import { Sparkles, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { CURATED_PHOTOS } from '../../data/celebrationData';
 import { soundEngine } from '../../utils/soundEngine';
 import {
   CHARACTER_ASSET_SPEC,
-  DRACO_DECODER_PATH,
   ENVIRONMENT_ASSETS,
   PROP_ASSETS,
   TEXTURE_ASSETS,
 } from '../assets/assetManifest';
+import { preloadOptimizedGLTF } from '../assets/configureLoaders';
 import { type CharacterAnimationState } from '../character/animationStates';
 import { BoyCharacter } from '../character/BoyCharacter';
 import { type CharacterRigReport } from '../character/BoyCharacterController';
+import { VolumetricLightBeam } from '../effects/VolumetricLightBeam';
 import { BirthdayRoom } from '../environment/BirthdayRoom';
 import { LightingPresets } from '../environment/LightingPresets';
 import { BalloonsProp } from '../props/BalloonsProp';
@@ -28,15 +29,20 @@ import {
 } from '../props/DecorativeProps';
 import { FloatingPhotoFrames, type FloatingPhotoFrameItem } from '../props/FloatingPhotoFrames';
 
-// Preload all homepage 3D set assets synchronously for smooth instant movie entrance
-useGLTF.preload(CHARACTER_ASSET_SPEC.path, DRACO_DECODER_PATH);
-useGLTF.preload(ENVIRONMENT_ASSETS.birthdayRoom.path, DRACO_DECODER_PATH);
-useGLTF.preload(ENVIRONMENT_ASSETS.magicalArchStage.path, DRACO_DECODER_PATH);
-useGLTF.preload(PROP_ASSETS.balloons.path, DRACO_DECODER_PATH);
-useGLTF.preload(PROP_ASSETS.birthdayCake.path, DRACO_DECODER_PATH);
-useGLTF.preload(PROP_ASSETS.candles.path, DRACO_DECODER_PATH);
-useGLTF.preload(PROP_ASSETS.photoFrame.path, DRACO_DECODER_PATH);
-useGLTF.preload(PROP_ASSETS.decorativeProps.path, DRACO_DECODER_PATH);
+const LazyCinematicPostProcessing = lazy(() =>
+  import('../effects/CinematicPostProcessing').then((m) => ({
+    default: m.CinematicPostProcessing,
+  }))
+);
+
+// Preload ONLY homepage 3D set assets so initial load is lightweight & instant
+preloadOptimizedGLTF(CHARACTER_ASSET_SPEC.path);
+preloadOptimizedGLTF(ENVIRONMENT_ASSETS.birthdayRoom.path);
+preloadOptimizedGLTF(PROP_ASSETS.balloons.path);
+preloadOptimizedGLTF(PROP_ASSETS.birthdayCake.path);
+preloadOptimizedGLTF(PROP_ASSETS.candles.path);
+preloadOptimizedGLTF(PROP_ASSETS.photoFrame.path);
+preloadOptimizedGLTF(PROP_ASSETS.decorativeProps.path);
 
 export type IntroStoryBeat =
   | 'entering'
@@ -101,6 +107,16 @@ function AmbientMagicParticles({ count, reducedMotion }: { count: number; reduce
     }
     return arr;
   }, [count]);
+
+  useEffect(() => {
+    const pts = pointsRef.current;
+    return () => {
+      pts?.geometry?.dispose();
+      if (pts?.material && !Array.isArray(pts.material)) {
+        pts.material.dispose();
+      }
+    };
+  }, []);
 
   useFrame((state) => {
     if (reducedMotion || !pointsRef.current) return;
@@ -208,7 +224,7 @@ export const IntroScene3D: React.FC<IntroScene3DProps> = ({
       const p = CURATED_PHOTOS.find((item) => item.id === pickIds[idx]) ?? CURATED_PHOTOS[idx];
       return {
         id: p.id,
-        photoSrc: p.thumbSrc,
+        photoSrc: p.src,
         fullSrc: p.src,
         title: p.title,
         aspect: (p.origWidth || p.width) / Math.max(1, p.origHeight || p.height),
@@ -288,12 +304,14 @@ export const IntroScene3D: React.FC<IntroScene3DProps> = ({
     if (anyLit) {
       setCandlesLit([false, false, false, false, false]);
       setOverrideAnim('blowing_candles');
+      soundEngine.playBlowOut();
       scheduleResetOverride(2400);
     } else {
       setCandlesLit([true, true, true, true, true]);
       setCakeCut((c) => !c);
       setConfettiBurst(true);
       setOverrideAnim('cake_cutting');
+      soundEngine.playUnwrap();
       scheduleResetOverride(2400);
     }
   }, [candlesLit, scheduleResetOverride]);
@@ -302,6 +320,7 @@ export const IntroScene3D: React.FC<IntroScene3DProps> = ({
     setGiftOpened((prev) => !prev);
     setConfettiBurst(true);
     setOverrideAnim('looking_surprised');
+    soundEngine.playUnwrap();
     scheduleResetOverride(2000);
   }, [scheduleResetOverride]);
 
@@ -443,12 +462,21 @@ export const IntroScene3D: React.FC<IntroScene3DProps> = ({
 
         heroKeyBoost = 2.25 + beatPulse * 0.45;
         tableHighlight = 2.35 + Math.sin(state.clock.elapsedTime * 2) * 0.3 + beatPulse * 0.55;
-        desiredCamPos.set(
-          0.02 + xPortraitBias + pointerLookRef.current.x * 0.16,
-          1.40 + yExtra + pointerLookRef.current.y * 0.06,
-          3.62 + zExtra
-        );
-        desiredLookAt.set(curPortrait ? 0.22 : 0.14, 0.98, -0.12);
+        if (overrideAnim === 'blowing_candles' || overrideAnim === 'cake_cutting') {
+          desiredCamPos.set(
+            0.22 + xPortraitBias,
+            1.44 + yExtra,
+            2.95 + zExtra
+          );
+          desiredLookAt.set(curPortrait ? 0.34 : 0.32, 1.0, -0.08);
+        } else {
+          desiredCamPos.set(
+            0.02 + xPortraitBias + pointerLookRef.current.x * 0.16,
+            1.40 + yExtra + pointerLookRef.current.y * 0.06,
+            3.62 + zExtra
+          );
+          desiredLookAt.set(curPortrait ? 0.22 : 0.14, 0.98, -0.12);
+        }
       }
     } else {
       // Grand celebration cheering zoom before entering the 7-chapter story
@@ -530,10 +558,11 @@ export const IntroScene3D: React.FC<IntroScene3DProps> = ({
       <LightingPresets
         preset={celebrating ? 'finaleFireworks' : 'pixarWarmIntro'}
         shadows={!isLowPower}
-        shadowMapSize={isLowPower ? 1024 : 2048}
+        shadowMapSize={isLowPower ? 512 : 1024}
+        isLowPower={isLowPower}
       />
 
-      {/* Focused Key Spot on Swapnil + Warm Rim Light + Table Accent Spot */}
+      {/* Focused Key Spot on Swap + Warm Rim Light + Table Accent Spot */}
       <spotLight
         ref={focusLightRef}
         position={[-0.6, 4.4, 3.6]}
@@ -542,8 +571,18 @@ export const IntroScene3D: React.FC<IntroScene3DProps> = ({
         intensity={2.1}
         color="#fff6e0"
         castShadow={!isLowPower}
-        shadow-mapSize={[isLowPower ? 1024 : 2048, isLowPower ? 1024 : 2048]}
+        shadow-mapSize={[isLowPower ? 512 : 1024, isLowPower ? 512 : 1024]}
         shadow-bias={-0.00035}
+        shadow-radius={isLowPower ? 1.5 : 3.0}
+      />
+      {/* Warm museum gallery key light washing over the hanging wood & gold photo frames */}
+      <spotLight
+        position={[0, 3.7, 0.25]}
+        angle={0.85}
+        penumbra={0.92}
+        intensity={1.55}
+        color="#fff1d0"
+        distance={8.5}
       />
       <spotLight
         ref={tableSpotRef}
@@ -556,7 +595,7 @@ export const IntroScene3D: React.FC<IntroScene3DProps> = ({
 
       <Suspense fallback={null}>
         <StageReadyAnchor onReady={handleStageReady} />
-        <BirthdayRoom reducedMotion={reducedMotion} />
+        <BirthdayRoom reducedMotion={reducedMotion} isLowPower={isLowPower} />
 
         {/* Same Approved 3D Boy Character entering & exploring the movie set */}
         <group ref={characterHolderRef} position={[-1.92, 0, -3.15]}>
@@ -574,14 +613,41 @@ export const IntroScene3D: React.FC<IntroScene3DProps> = ({
           position={[1.08, 0.945, -0.32]}
           scale={0.46}
           cakeCut={cakeCut}
+          reducedMotion={reducedMotion}
+          isLowPower={isLowPower}
           onClick={handleInteractCakeOrCandle}
         >
           <CandlesProp
             litStates={candlesLit}
             onBlowCandle={() => handleInteractCakeOrCandle()}
             reducedMotion={reducedMotion}
+            isLowPower={isLowPower}
           />
         </BirthdayCakeProp>
+
+        {/* Lightweight Volumetric Stage Light Shafts & Floating 3D Bilingual Lyrics */}
+        <VolumetricLightBeam
+          position={[-0.44, 2.35, 0.52]}
+          rotation={[0, 0, -0.08]}
+          topRadius={0.28}
+          bottomRadius={1.25}
+          height={4.2}
+          color="#d8b4fe"
+          opacity={0.07}
+          reducedMotion={reducedMotion}
+          isLowPower={isLowPower}
+        />
+        <VolumetricLightBeam
+          position={[1.08, 2.55, -0.32]}
+          rotation={[0, 0, 0.06]}
+          topRadius={0.24}
+          bottomRadius={1.15}
+          height={3.9}
+          color="#fde68a"
+          opacity={0.085}
+          reducedMotion={reducedMotion}
+          isLowPower={isLowPower}
+        />
 
         {/* Gift Box on Wooden Table Corner + Wrapped Floor Gift neatly in front of Table */}
         <GiftBoxProp
@@ -600,18 +666,19 @@ export const IntroScene3D: React.FC<IntroScene3DProps> = ({
         />
 
         {/* Foreground & Midground Props for Cinematic Set Depth */}
-        <GoldenLanternProp position={[isPortrait ? -0.82 : -1.22, 0, 0.56]} scale={0.92} />
-        <GoldenLanternProp position={[isPortrait ? 1.85 : 2.08, 0, -0.22]} scale={0.86} />
+        <GoldenLanternProp position={[isPortrait ? -0.82 : -1.22, 0, 0.56]} scale={0.92} glowLight={!isLowPower} isLowPower={isLowPower} />
+        <GoldenLanternProp position={[isPortrait ? 1.85 : 2.08, 0, -0.22]} scale={0.86} glowLight={!isLowPower} isLowPower={isLowPower} />
         <PartyHatProp position={[0.30, 0.725, 0.08]} rotation={[0, 0.25, 0]} scale={0.48} />
         <BuntingGarlandProp position={[0, 4.02, -4.4]} scale={1.25} />
 
         {/* Colorful Detailed 3D Balloons with Strings & Natural Floating Motion */}
-        <BalloonsProp items={introBalloons} reducedMotion={reducedMotion} />
+        <BalloonsProp items={introBalloons} reducedMotion={reducedMotion} isLowPower={isLowPower} />
 
         {/* Golden Hanging 3D Photo Frames with Undistorted Personal Photographs */}
         <FloatingPhotoFrames
           items={introFrames}
           reducedMotion={reducedMotion}
+          isLowPower={isLowPower}
           focusedPhotoId={focusedPhotoId}
           onSelectPhoto={handleSelectPhoto}
         />
@@ -619,23 +686,29 @@ export const IntroScene3D: React.FC<IntroScene3DProps> = ({
         {!reducedMotion && (
           <>
             <Sparkles
-              count={isLowPower ? 28 : 64}
+              count={isLowPower ? 20 : 56}
               scale={[8.5, 4.5, 7.5]}
               position={[0, 2.0, -0.8]}
               size={2.3}
               speed={0.32}
               color="#fde047"
             />
-            <AmbientMagicParticles count={isLowPower ? 32 : 70} reducedMotion={reducedMotion} />
+            <AmbientMagicParticles count={isLowPower ? 24 : 64} reducedMotion={reducedMotion} />
           </>
         )}
 
         <ConfettiProp
           active={celebrating || confettiBurst}
-          count={isLowPower ? 70 : 140}
+          count={isLowPower ? 55 : 130}
           reducedMotion={reducedMotion}
         />
       </Suspense>
+
+      {!reducedMotion && !isLowPower && (
+        <Suspense fallback={null}>
+          <LazyCinematicPostProcessing enabled isLowPower={isLowPower} bloomIntensity={0.34} />
+        </Suspense>
+      )}
     </>
   );
 };

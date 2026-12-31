@@ -7,7 +7,9 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc -b && vite build",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "optimize:glbs": "node scripts/optimize-glbs.mjs",
+    "optimize:photos": "node scripts/enhance-gallery-photos.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",

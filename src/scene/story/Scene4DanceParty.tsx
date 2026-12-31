@@ -48,7 +48,7 @@ export const Scene4DanceParty: React.FC<{
         <meshBasicMaterial color="#38bdf8" transparent opacity={0.75} />
       </mesh>
 
-      <BalloonsProp items={PARTY_BALLOONS} reducedMotion={reducedMotion} />
+      <BalloonsProp items={PARTY_BALLOONS} reducedMotion={reducedMotion} isLowPower={isLowPower} />
 
       <group position={[0, 0, 2.5]}>
         <ConfettiProp
@@ -62,3 +62,5 @@ export const Scene4DanceParty: React.FC<{
     </group>
   );
 };
+
+export default Scene4DanceParty;

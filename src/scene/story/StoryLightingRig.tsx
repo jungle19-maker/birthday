@@ -5,13 +5,13 @@ import * as THREE from 'three';
 import { soundEngine } from '../../utils/soundEngine';
 
 const BG_STOPS = [
-  new THREE.Color('#090d26'), // Chapter 1: Arrival
-  new THREE.Color('#0d1236'), // Chapter 2: Playful Run
-  new THREE.Color('#170b34'), // Chapter 3: Portrait Promenade
-  new THREE.Color('#140724'), // Chapter 4: Candlelit Cake
-  new THREE.Color('#1f073b'), // Chapter 5: Dance Floor
-  new THREE.Color('#111640'), // Chapter 6: Starlight Bridge
-  new THREE.Color('#16092b'), // Chapter 7: Grand Finale
+  new THREE.Color('#13092e'), // Chapter 1: Deep Purple Arrival
+  new THREE.Color('#190c3d'), // Chapter 2: Playful Run
+  new THREE.Color('#210d47'), // Chapter 3: Portrait Promenade
+  new THREE.Color('#1b0836'), // Chapter 4: Candlelit Cake
+  new THREE.Color('#27084d'), // Chapter 5: Dance Floor
+  new THREE.Color('#180c40'), // Chapter 6: Starlight Bridge
+  new THREE.Color('#1e083b'), // Chapter 7: Grand Finale
 ];
 
 const KEY_STOPS = [
@@ -38,7 +38,8 @@ export const StoryLightingRig: React.FC<{
   progressRef: React.MutableRefObject<number>;
   shadows?: boolean;
   shadowMapSize?: number;
-}> = ({ progressRef, shadows = true, shadowMapSize = 1024 }) => {
+  isLowPower?: boolean;
+}> = ({ progressRef, shadows = true, shadowMapSize = 1024, isLowPower = false }) => {
   const bgRef = useRef<THREE.Color>(null);
   const fogRef = useRef<THREE.Fog>(null);
   const keyRef = useRef<THREE.DirectionalLight>(null);
@@ -135,12 +136,14 @@ export const StoryLightingRig: React.FC<{
       <pointLight ref={partySpot1} position={[2.2, 3.2, 2.5]} intensity={0} color="#ff4d94" distance={10} />
       <pointLight ref={partySpot2} position={[-2.2, 3.0, 2.5]} intensity={0} color="#38bdf8" distance={10} />
 
-      <Environment resolution={256} environmentIntensity={0.95}>
-        <Lightformer form="circle" intensity={2.6} position={[0, 5, 2]} scale={4} color="#fff7ed" />
+      <Environment resolution={isLowPower ? 64 : 128} environmentIntensity={1.02}>
+        <Lightformer form="circle" intensity={2.8} position={[0, 5, 2]} scale={4} color="#fff7ed" />
         <Lightformer form="circle" intensity={7.5} position={[0.42, 1.48, 2.5]} scale={0.18} color="#ffffff" />
         <Lightformer form="circle" intensity={3.2} position={[1.4, 2.3, 3.8]} scale={0.48} color="#ffffff" />
-        <Lightformer form="rect" intensity={1.5} position={[-5, 2, 0]} scale={[3, 6, 1]} color="#a855f7" />
-        <Lightformer form="rect" intensity={1.6} position={[5, 2, -2]} scale={[3, 6, 1]} color="#fbbf24" />
+        <Lightformer form="rect" intensity={2.0} position={[-2.6, 2.9, 3.5]} rotation={[0.3, -0.4, 0.2]} scale={[0.45, 4.2, 1]} color="#fef3c7" />
+        <Lightformer form="rect" intensity={1.8} position={[2.6, 2.8, 3.5]} rotation={[0.3, 0.4, -0.2]} scale={[0.45, 4.2, 1]} color="#e0f2fe" />
+        <Lightformer form="rect" intensity={1.55} position={[-5, 2, 0]} scale={[3, 6, 1]} color="#a855f7" />
+        <Lightformer form="rect" intensity={1.7} position={[5, 2, -2]} scale={[3, 6, 1]} color="#fbbf24" />
       </Environment>
     </>
   );

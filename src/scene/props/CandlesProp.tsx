@@ -1,23 +1,26 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { useGLTF, useTexture } from '@react-three/drei';
+import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
-import { DRACO_DECODER_PATH, PROP_ASSETS, TEXTURE_ASSETS } from '../assets/assetManifest';
+import { PROP_ASSETS, TEXTURE_ASSETS } from '../assets/assetManifest';
+import { useOptimizedGLTF } from '../assets/configureLoaders';
 
 export interface CandlesPropProps {
   litStates?: boolean[];
   onBlowCandle?: (index: number) => void;
   reducedMotion?: boolean;
+  isLowPower?: boolean;
 }
 
-const SMOKE_PUFFS = [0, 1, 2, 3];
+const SMOKE_PUFFS = [0, 1, 2, 3, 4];
 
 export const CandlesProp: React.FC<CandlesPropProps> = ({
   litStates = [true, true, true, true, true],
   onBlowCandle,
   reducedMotion = false,
+  isLowPower = false,
 }) => {
-  const gltf = useGLTF(PROP_ASSETS.candles.path, DRACO_DECODER_PATH);
+  const gltf = useOptimizedGLTF(PROP_ASSETS.candles.path);
   const glowTex = useTexture(TEXTURE_ASSETS.particleGlow);
   const flameRefs = useRef<Array<THREE.Group | null>>([]);
   const smokeGroupRefs = useRef<Array<THREE.Group | null>>([]);
@@ -40,6 +43,37 @@ export const CandlesProp: React.FC<CandlesPropProps> = ({
     }
   }, [litStates]);
 
+  // Share flame cone geometries & materials across all 5 candles
+  const sharedFlameResources = useMemo(() => {
+    const outerGeom = new THREE.ConeGeometry(0.038, 0.125, 12);
+    const midGeom = new THREE.ConeGeometry(0.035, 0.11, 10);
+    const coreGeom = new THREE.ConeGeometry(0.032, 0.095, 8);
+    const outerMat = new THREE.MeshBasicMaterial({ color: '#fb923c' });
+    const midMat = new THREE.MeshBasicMaterial({ color: '#fde047' });
+    const coreMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+    const haloMat = new THREE.SpriteMaterial({
+      map: glowTex,
+      color: '#fde047',
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    return { outerGeom, midGeom, coreGeom, outerMat, midMat, coreMat, haloMat };
+  }, [glowTex]);
+
+  useEffect(() => {
+    return () => {
+      sharedFlameResources.outerGeom.dispose();
+      sharedFlameResources.midGeom.dispose();
+      sharedFlameResources.coreGeom.dispose();
+      sharedFlameResources.outerMat.dispose();
+      sharedFlameResources.midMat.dispose();
+      sharedFlameResources.coreMat.dispose();
+      sharedFlameResources.haloMat.dispose();
+    };
+  }, [sharedFlameResources]);
+
   const { sceneClone, sockets } = useMemo(() => {
     const cloned = gltf.scene.clone(true);
     const extracted: Array<[number, number, number]> = [];
@@ -56,11 +90,11 @@ export const CandlesProp: React.FC<CandlesPropProps> = ({
     }
     cloned.traverse((obj) => {
       if ((obj as THREE.Mesh).isMesh) {
-        obj.castShadow = true;
+        obj.castShadow = !isLowPower;
       }
     });
     return { sceneClone: cloned, sockets: extracted };
-  }, [gltf.scene]);
+  }, [gltf.scene, isLowPower]);
 
   const anyLit = litStates.some(Boolean);
 
@@ -79,7 +113,6 @@ export const CandlesProp: React.FC<CandlesPropProps> = ({
       flame.rotation.z = Math.sin(t * 9 + idx) * 0.1;
     });
 
-    // Update rising wispy smoke particles after candle blow-out
     smokeGroupRefs.current.forEach((smokeGroup, idx) => {
       if (!smokeGroup) return;
       const startMs = smokeStartRef.current[idx];
@@ -88,24 +121,24 @@ export const CandlesProp: React.FC<CandlesPropProps> = ({
         return;
       }
       const ageSec = (now - startMs) / 1000;
-      const duration = 2.6;
+      const duration = 2.9;
       if (ageSec > duration) {
         smokeGroup.visible = false;
         return;
       }
       smokeGroup.visible = true;
       smokeGroup.children.forEach((child, puffIdx) => {
-        const puffProgress = Math.max(0, Math.min(1, (ageSec - puffIdx * 0.14) / (duration - 0.3)));
+        const puffProgress = Math.max(0, Math.min(1, (ageSec - puffIdx * 0.12) / (duration - 0.35)));
         child.visible = puffProgress > 0 && puffProgress < 1;
         if (!child.visible) return;
-        child.position.y = 0.04 + puffProgress * 0.95;
-        child.position.x = Math.sin(puffProgress * 5.2 + idx + puffIdx) * 0.085;
-        child.position.z = Math.cos(puffProgress * 4.1 + idx) * 0.05;
-        const size = 0.12 + puffProgress * 0.34;
+        child.position.y = 0.04 + puffProgress * 1.15;
+        child.position.x = Math.sin(puffProgress * 5.8 + idx + puffIdx * 0.9) * (0.05 + puffProgress * 0.09);
+        child.position.z = Math.cos(puffProgress * 4.4 + idx + puffIdx) * 0.055;
+        const size = 0.11 + puffProgress * 0.38;
         child.scale.set(size, size, 1);
         const sprite = child as THREE.Sprite;
         if (sprite.material) {
-          sprite.material.opacity = (1 - puffProgress) * 0.55;
+          sprite.material.opacity = Math.sin(puffProgress * Math.PI) * 0.56;
         }
       });
     });
@@ -142,28 +175,31 @@ export const CandlesProp: React.FC<CandlesPropProps> = ({
                   flameRefs.current[idx] = el;
                 }}
               >
-                <mesh position={[0, 0.05, 0]}>
-                  <coneGeometry args={[0.036, 0.12, 12]} />
-                  <meshBasicMaterial color="#fbbf24" />
-                </mesh>
-                <mesh position={[0, 0.03, 0]} scale={[0.55, 0.65, 0.55]}>
-                  <coneGeometry args={[0.032, 0.1, 10]} />
-                  <meshBasicMaterial color="#ffffff" />
-                </mesh>
-                <sprite position={[0, 0.06, 0]} scale={[0.42, 0.42, 1]}>
-                  <spriteMaterial
-                    map={glowTex}
-                    color="#fde047"
-                    transparent
-                    opacity={0.78}
-                    depthWrite={false}
-                    blending={THREE.AdditiveBlending}
-                  />
-                </sprite>
+                <mesh
+                  position={[0, 0.052, 0]}
+                  geometry={sharedFlameResources.outerGeom}
+                  material={sharedFlameResources.outerMat}
+                />
+                <mesh
+                  position={[0, 0.045, 0]}
+                  scale={[0.74, 0.80, 0.74]}
+                  geometry={sharedFlameResources.midGeom}
+                  material={sharedFlameResources.midMat}
+                />
+                <mesh
+                  position={[0, 0.032, 0]}
+                  scale={[0.45, 0.56, 0.45]}
+                  geometry={sharedFlameResources.coreGeom}
+                  material={sharedFlameResources.coreMat}
+                />
+                <sprite
+                  position={[0, 0.06, 0]}
+                  scale={[0.46, 0.46, 1]}
+                  material={sharedFlameResources.haloMat}
+                />
               </group>
             )}
 
-            {/* Rising smoke puffs when blown out */}
             <group
               ref={(el) => {
                 smokeGroupRefs.current[idx] = el;

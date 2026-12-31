@@ -37,9 +37,10 @@ const SCENE2_BALLOONS = [
 
 export const Scene2Memories: React.FC<{
   reducedMotion?: boolean;
+  isLowPower?: boolean;
   isPortrait?: boolean;
   onSelectPhoto?: (item: FloatingPhotoFrameItem) => void;
-}> = ({ reducedMotion = false, isPortrait = false, onSelectPhoto }) => {
+}> = ({ reducedMotion = false, isLowPower = false, isPortrait = false, onSelectPhoto }) => {
   const frameItems = useMemo<FloatingPhotoFrameItem[]>(() => {
     const selected = MEMORY_IDS.map((id) => CURATED_PHOTOS.find((p) => p.id === id)).filter(
       (p): p is NonNullable<typeof p> => Boolean(p)
@@ -51,11 +52,12 @@ export const Scene2Memories: React.FC<{
       const photo = list[idx % list.length];
       return {
         id: photo.id,
-        photoSrc: photo.thumbSrc,
+        photoSrc: photo.src,
         fullSrc: photo.src,
         title: photo.title,
         caption: photo.caption,
         dateLabel: photo.dateLabel,
+        aspect: (photo.origWidth || photo.width) / Math.max(1, photo.origHeight || photo.height),
         position: [slot.position[0] * xTighten, slot.position[1], slot.position[2]],
         rotation: slot.rotation,
         scale: isPortrait ? slot.scale * 0.86 : slot.scale,
@@ -74,13 +76,17 @@ export const Scene2Memories: React.FC<{
       <FloatingPhotoFrames
         items={frameItems}
         reducedMotion={reducedMotion}
+        isLowPower={isLowPower}
         gentleRotate
         onSelectPhoto={onSelectPhoto}
       />
 
-      <GoldenLanternProp position={[-1.15, 0, -13.6]} scale={0.85} />
-      <GoldenLanternProp position={[1.15, 0, -10.0]} scale={0.85} />
-      <BalloonsProp items={SCENE2_BALLOONS} reducedMotion={reducedMotion} />
+      <GoldenLanternProp position={[-1.15, 0, -13.6]} scale={0.85} isLowPower={isLowPower} />
+      <GoldenLanternProp position={[1.15, 0, -10.0]} scale={0.85} isLowPower={isLowPower} />
+      <pointLight position={[0, 3.2, -12.0]} intensity={1.65} color="#fff2d4" distance={11} />
+      <BalloonsProp items={SCENE2_BALLOONS} reducedMotion={reducedMotion} isLowPower={isLowPower} />
     </group>
   );
 };
+
+export default Scene2Memories;

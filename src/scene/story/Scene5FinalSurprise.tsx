@@ -28,11 +28,11 @@ export const Scene5FinalSurprise: React.FC<{
         <meshBasicMaterial color="#fbbf24" transparent opacity={0.8} />
       </mesh>
 
-      <GoldenLanternProp position={[-1.35, 0, 12.5]} scale={0.92} />
-      <GoldenLanternProp position={[1.35, 0, 12.5]} scale={0.92} />
+      <GoldenLanternProp position={[-1.35, 0, 12.5]} scale={0.92} isLowPower={isLowPower} />
+      <GoldenLanternProp position={[1.35, 0, 12.5]} scale={0.92} isLowPower={isLowPower} />
       <GiftBoxProp position={[1.45, 0, 11.7]} rotation={[0, -0.4, 0]} scale={0.74} opened />
 
-      <BalloonsProp items={FINALE_BALLOONS} reducedMotion={reducedMotion} />
+      <BalloonsProp items={FINALE_BALLOONS} reducedMotion={reducedMotion} isLowPower={isLowPower} />
 
       {!reducedMotion && (
         <Sparkles
@@ -57,3 +57,5 @@ export const Scene5FinalSurprise: React.FC<{
     </group>
   );
 };
+
+export default Scene5FinalSurprise;

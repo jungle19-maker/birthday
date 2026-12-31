@@ -112,7 +112,8 @@ class SoundEngine {
     if (!this.audioEl) {
       const audio = new Audio(BIRTHDAY_SONG_SRC);
       audio.loop = true;
-      audio.preload = 'auto';
+      // Lazy-load audio so hero 3D scene streams uncontested on first paint
+      audio.preload = 'metadata';
       audio.addEventListener('loadedmetadata', () => {
         if (Number.isFinite(audio.duration) && audio.duration > 0) {
           this.songDuration = audio.duration;
@@ -253,6 +254,9 @@ class SoundEngine {
     if (this.trackMode === 'song') {
       const audio = this.ensureSongElement();
       if (audio) {
+        if (audio.preload !== 'auto') {
+          audio.preload = 'auto';
+        }
         this.syncGain();
         if (!this.isMuted && audio.paused) {
           void audio.play().catch(() => {

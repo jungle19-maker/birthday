@@ -12,8 +12,9 @@ const BOULEVARD_BALLOONS = [
 
 const RUNWAY_RINGS_Z = [-27.2, -25.4, -23.6, -21.8, -20.0, -18.2];
 
-export const Scene2PlayfulRun: React.FC<{ reducedMotion?: boolean }> = ({
+export const Scene2PlayfulRun: React.FC<{ reducedMotion?: boolean; isLowPower?: boolean }> = ({
   reducedMotion = false,
+  isLowPower = false,
 }) => {
   return (
     <group name="Scene2PlayfulRunGroup">
@@ -36,9 +37,9 @@ export const Scene2PlayfulRun: React.FC<{ reducedMotion?: boolean }> = ({
       ))}
 
       {/* Decorative archways & festive boulevard props */}
-      <GoldenLanternProp position={[-1.45, 0, -26.2]} scale={0.9} />
-      <GoldenLanternProp position={[1.45, 0, -23.4]} scale={0.9} />
-      <GoldenLanternProp position={[-1.4, 0, -19.6]} scale={0.88} />
+      <GoldenLanternProp position={[-1.45, 0, -26.2]} scale={0.9} isLowPower={isLowPower} />
+      <GoldenLanternProp position={[1.45, 0, -23.4]} scale={0.9} isLowPower={isLowPower} />
+      <GoldenLanternProp position={[-1.4, 0, -19.6]} scale={0.88} isLowPower={isLowPower} />
 
       <GiftBoxProp position={[1.65, 0, -26.8]} rotation={[0, -0.35, 0]} scale={0.74} />
       <GiftBoxProp position={[-1.72, 0, -22.2]} rotation={[0, 0.42, 0]} scale={0.72} opened />
@@ -48,7 +49,9 @@ export const Scene2PlayfulRun: React.FC<{ reducedMotion?: boolean }> = ({
       <BuntingGarlandProp position={[0, 2.75, -24.6]} scale={1.08} />
       <BuntingGarlandProp position={[0, 2.72, -19.8]} scale={1.04} />
 
-      <BalloonsProp items={BOULEVARD_BALLOONS} reducedMotion={reducedMotion} />
+      <BalloonsProp items={BOULEVARD_BALLOONS} reducedMotion={reducedMotion} isLowPower={isLowPower} />
     </group>
   );
 };
+
+export default Scene2PlayfulRun;

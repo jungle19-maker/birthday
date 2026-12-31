@@ -50,15 +50,15 @@ export const Scene6StarlightBridge: React.FC<{
         </React.Fragment>
       ))}
 
-      <GoldenLanternProp position={[-1.35, 0, 5.7]} scale={0.88} />
-      <GoldenLanternProp position={[1.35, 0, 7.3]} scale={0.9} />
-      <GoldenLanternProp position={[-1.35, 0, 9.0]} scale={0.9} />
+      <GoldenLanternProp position={[-1.35, 0, 5.7]} scale={0.88} isLowPower={isLowPower} />
+      <GoldenLanternProp position={[1.35, 0, 7.3]} scale={0.9} isLowPower={isLowPower} />
+      <GoldenLanternProp position={[-1.35, 0, 9.0]} scale={0.9} isLowPower={isLowPower} />
 
       <GiftBoxProp position={[1.55, 0, 5.6]} rotation={[0, -0.4, 0]} scale={0.68} />
       <GiftBoxProp position={[-1.58, 0, 8.2]} rotation={[0, 0.45, 0]} scale={0.72} opened />
 
       <BuntingGarlandProp position={[0, 2.75, 7.2]} scale={1.06} />
-      <BalloonsProp items={BRIDGE_BALLOONS} reducedMotion={reducedMotion} />
+      <BalloonsProp items={BRIDGE_BALLOONS} reducedMotion={reducedMotion} isLowPower={isLowPower} />
 
       {!reducedMotion && (
         <Sparkles
@@ -73,3 +73,5 @@ export const Scene6StarlightBridge: React.FC<{
     </group>
   );
 };
+
+export default Scene6StarlightBridge;

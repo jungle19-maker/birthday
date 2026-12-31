@@ -31,19 +31,19 @@ export interface LightingPresetConfig {
 export const LIGHTING_PRESETS: Record<LightingPresetName, LightingPresetConfig> = {
   pixarWarmIntro: {
     label: 'Pixar Warm Intro',
-    background: '#080c22',
-    fogColor: '#090e28',
+    background: '#13092e',
+    fogColor: '#160b36',
     fogNear: 12,
     fogFar: 28,
     ambientIntensity: 0.48,
-    hemiSky: '#c7d2fe',
-    hemiGround: '#1e1b4b',
-    hemiIntensity: 0.88,
+    hemiSky: '#d8b4fe',
+    hemiGround: '#2e1065',
+    hemiIntensity: 0.92,
     keyColor: '#fff4de',
     keyIntensity: 2.35,
     keyPosition: [3.8, 7.2, 5.6],
-    fillColor: '#60a5fa',
-    fillIntensity: 1.15,
+    fillColor: '#a855f7',
+    fillIntensity: 1.25,
     rimColor: '#fbbf24',
     rimIntensity: 2.15,
     envIntensity: 1.05,
@@ -130,7 +130,8 @@ export const LightingPresets: React.FC<{
   preset?: LightingPresetName;
   shadows?: boolean;
   shadowMapSize?: number;
-}> = ({ preset = 'pixarWarmIntro', shadows = true, shadowMapSize = 1024 }) => {
+  isLowPower?: boolean;
+}> = ({ preset = 'pixarWarmIntro', shadows = true, shadowMapSize = 1024, isLowPower = false }) => {
   const cfg = LIGHTING_PRESETS[preset];
 
   return (
@@ -141,7 +142,7 @@ export const LightingPresets: React.FC<{
       <ambientLight intensity={cfg.ambientIntensity} />
       <hemisphereLight args={[cfg.hemiSky, cfg.hemiGround, cfg.hemiIntensity]} />
 
-      {/* Key directional light with soft shadow frustum sized for stage & character */}
+      {/* Key directional light with adaptive shadow frustum */}
       <directionalLight
         position={cfg.keyPosition}
         intensity={cfg.keyIntensity}
@@ -149,6 +150,7 @@ export const LightingPresets: React.FC<{
         castShadow={shadows}
         shadow-mapSize={[shadowMapSize, shadowMapSize]}
         shadow-bias={-0.0004}
+        shadow-radius={isLowPower ? 1.5 : 3.0}
         shadow-camera-near={1}
         shadow-camera-far={22}
         shadow-camera-left={-5.5}
@@ -161,13 +163,15 @@ export const LightingPresets: React.FC<{
       <pointLight position={[-4.5, 2.8, 3.2]} intensity={cfg.fillIntensity} color={cfg.fillColor} distance={14} />
       <pointLight position={[3.8, 3.6, -3.5]} intensity={cfg.rimIntensity} color={cfg.rimColor} distance={14} />
 
-      {/* Crisp High-Res IBL Lightformers for realistic eye corneal catchlights & PBR cloth/skin sheen */}
-      <Environment resolution={256} environmentIntensity={cfg.envIntensity}>
-        <Lightformer form="circle" intensity={2.8} position={[0, 4.4, 3.0]} scale={3.6} color="#fff7ed" />
+      {/* Optimized IBL cubemap resolution (64px mobile / 128px desktop -> zero heavy cubemap spikes) */}
+      <Environment resolution={isLowPower ? 64 : 128} environmentIntensity={cfg.envIntensity}>
+        <Lightformer form="circle" intensity={3.1} position={[0, 4.4, 3.0]} scale={3.8} color="#fff7ed" />
         <Lightformer form="circle" intensity={7.5} position={[0.42, 1.48, 2.5]} scale={0.18} color="#ffffff" />
         <Lightformer form="circle" intensity={2.2} position={[-1.8, 2.2, 4.5]} scale={0.55} color="#ffffff" />
-        <Lightformer form="rect" intensity={1.55} position={[-5, 1.5, 2]} scale={[3, 5, 1]} color={cfg.fillColor} />
-        <Lightformer form="rect" intensity={1.75} position={[5, 1.8, -1.5]} scale={[3, 5, 1]} color={cfg.rimColor} />
+        <Lightformer form="rect" intensity={2.2} position={[-2.8, 3.0, 3.8]} rotation={[0.35, -0.45, 0.25]} scale={[0.45, 4.6, 1]} color="#fef3c7" />
+        <Lightformer form="rect" intensity={2.0} position={[2.8, 2.9, 3.6]} rotation={[0.35, 0.45, -0.25]} scale={[0.45, 4.2, 1]} color="#e0f2fe" />
+        <Lightformer form="rect" intensity={1.65} position={[-5, 1.5, 2]} scale={[3, 5, 1]} color={cfg.fillColor} />
+        <Lightformer form="rect" intensity={1.85} position={[5, 1.8, -1.5]} scale={[3, 5, 1]} color={cfg.rimColor} />
       </Environment>
     </>
   );

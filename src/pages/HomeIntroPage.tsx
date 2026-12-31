@@ -1,15 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
 import * as THREE from 'three';
+import { AnimatedBlessingQuote } from '../components/AnimatedBlessingQuote';
 import { AnimatedEnglishLyrics } from '../components/AnimatedEnglishLyrics';
+import { LoadingScreen } from '../components/LoadingScreen';
 import { MusicControlBar } from '../components/MusicControlBar';
 import { PalaceCurtainIntro } from '../components/PalaceCurtainIntro';
 import { WebGLErrorBoundary } from '../components/shared/WebGLErrorBoundary';
+import { getLyricAtTime } from '../data/birthdaySongLyrics';
+import { initKtx2Support } from '../scene/assets/configureLoaders';
 import { type CharacterRigReport } from '../scene/character/BoyCharacterController';
 import { IntroScene3D, type IntroStoryBeat } from '../scene/scenes/IntroScene3D';
-import { launchSurpriseExplosion } from '../utils/confettiFX';
+import { launchChorusMicroBurst, launchSurpriseExplosion } from '../utils/confettiFX';
 import { soundEngine, type SoundState } from '../utils/soundEngine';
 
 export interface HomeIntroPageProps {
@@ -36,18 +39,64 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
   const pointerLookRef = useRef({ x: 0, y: 0 });
   const navTimerRef = useRef<number | null>(null);
   const fadeTimerRef = useRef<number | null>(null);
+  const lastChorusCueRef = useRef<string | null>(null);
 
   useEffect(() => {
-    return soundEngine.subscribe(setSoundState);
-  }, []);
+    return soundEngine.subscribe((next) => {
+      setSoundState(next);
+      if (
+        curtainOpened &&
+        next.isPlaying &&
+        !next.isMuted &&
+        next.volume > 0 &&
+        isPageVisible &&
+        !reducedMotion
+      ) {
+        const cue = getLyricAtTime(next.songTime);
+        if (cue.id !== lastChorusCueRef.current) {
+          lastChorusCueRef.current = cue.id;
+          if (cue.isChorusPeak) {
+            launchChorusMicroBurst();
+          }
+        }
+      }
+    });
+  }, [curtainOpened, isPageVisible, reducedMotion]);
 
   useEffect(() => {
-    soundEngine.startMusic();
+    if (reducedMotion) {
+      soundEngine.startMusic();
+    }
     return () => {
       if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current);
       if (fadeTimerRef.current !== null) window.clearTimeout(fadeTimerRef.current);
     };
-  }, []);
+  }, [reducedMotion]);
+
+  // Deferred background prefetch of Story chunk ONLY after Home hero rig finishes hydrating
+  useEffect(() => {
+    if (!rigReady || !curtainOpened) return;
+    let cancelled = false;
+    const prefetch = () => {
+      if (!cancelled) void import('./CelebrationStoryPage');
+    };
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (win.requestIdleCallback && win.cancelIdleCallback) {
+      const idleId = win.requestIdleCallback(prefetch);
+      return () => {
+        cancelled = true;
+        win.cancelIdleCallback?.(idleId);
+      };
+    }
+    const timer = globalThis.setTimeout(prefetch, 900);
+    return () => {
+      cancelled = true;
+      globalThis.clearTimeout(timer);
+    };
+  }, [rigReady, curtainOpened]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (isLowPower || reducedMotion) return;
@@ -124,12 +173,13 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
           }
         >
           <Canvas
-            shadows={!isLowPower ? 'soft' : true}
-            dpr={isLowPower ? [1, 1.35] : [1, 2]}
+            shadows={isLowPower ? true : 'soft'}
+            dpr={isLowPower ? [1, 1.25] : [1, 1.75]}
             camera={{ position: [-0.2, 1.55, 3.85], fov: 40, near: 0.1, far: 60 }}
             frameloop={!isPageVisible ? 'demand' : 'always'}
+            onCreated={({ gl }) => initKtx2Support(gl)}
             gl={{
-              antialias: true,
+              antialias: !isLowPower,
               powerPreference: 'high-performance',
               toneMapping: THREE.ACESFilmicToneMapping,
               toneMappingExposure: 1.08,
@@ -173,7 +223,7 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
               transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
               className="inline-flex items-center gap-2 rounded-full border border-amber-300/45 bg-slate-950/55 px-3.5 sm:px-4 py-1 text-[11px] sm:text-sm font-baloo font-extrabold tracking-[0.22em] sm:tracking-[0.26em] text-amber-200 backdrop-blur-md shadow-lg"
             >
-              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+
               <span>3 JANUARY</span>
             </motion.div>
           )}
@@ -185,7 +235,7 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
               initial={{ opacity: 0, y: 18, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-              className="mt-2.5 sm:mt-3 font-fredoka text-[1.65rem] leading-[1.12] sm:text-5xl md:text-6xl font-bold tracking-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.65)] max-w-[94vw]"
+              className="mt-2.5 sm:mt-3 font-fredoka text-[1.65rem] leading-[1.22] sm:text-5xl md:text-6xl font-bold tracking-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.65)] max-w-[94vw]"
             >
               <span className="rainbow-text">HEY! IT&apos;S SWAP&apos;S</span>{' '}
               <span aria-hidden="true">❤️</span>{' '}
@@ -193,6 +243,13 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
             </motion.h1>
           )}
         </AnimatePresence>
+
+        {showMainTitle && (
+          <AnimatedBlessingQuote
+            reducedMotion={reducedMotion}
+            className="mt-3.5 sm:mt-4"
+          />
+        )}
       </header>
 
       {/* Bottom Synced English Song Lyrics & Primary CTA */}
@@ -218,7 +275,6 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
             className="pointer-events-auto animate-pulse-glow group relative inline-flex items-center gap-3 overflow-hidden rounded-full bg-gradient-to-r from-pink-500 via-amber-400 to-sky-400 p-[2px] shadow-[0_14px_40px_rgba(236,72,153,0.45)] disabled:opacity-90"
           >
             <span className="flex items-center gap-2.5 rounded-full bg-[#130829]/90 px-5 py-3 sm:px-9 sm:py-3.5 font-baloo text-sm sm:text-lg font-bold tracking-wider text-white transition-colors duration-300 group-hover:bg-transparent group-hover:text-slate-950">
-              <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 text-amber-300 transition-colors group-hover:text-slate-950" />
               <span>{celebrating ? 'STARTING 3D MOVIE...' : 'ENTER THE CELEBRATION'}</span>
             </span>
           </motion.button>
@@ -230,6 +286,8 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
         reducedMotion={reducedMotion}
         onCurtainOpened={handleCurtainOpened}
       />
+
+      <LoadingScreen ready={rigReady} label="3 JANUARY • LOADING 3D MAGIC" />
 
       {/* Smooth Cinematic Dissolve Overlay into /celebration */}
       <AnimatePresence>

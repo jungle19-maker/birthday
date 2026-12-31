@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { LoadingScreen } from './components/LoadingScreen';
 import { usePerformanceProfile } from './hooks/usePerformanceProfile';
 import { soundEngine } from './utils/soundEngine';
 
@@ -86,13 +87,7 @@ export function App() {
 
   if (route === 'intro') {
     return (
-      <Suspense
-        fallback={
-          <div className="flex h-[100dvh] items-center justify-center bg-[#120826] text-amber-200 font-baloo tracking-widest">
-            3 JANUARY • LOADING MAGIC...
-          </div>
-        }
-      >
+      <Suspense fallback={<LoadingScreen label="3 JANUARY • LOADING MAGIC" />}>
         <HomeIntroPage
           onEnterCelebration={() => navigateTo('celebration')}
           reducedMotion={reducedMotion}
@@ -104,13 +99,7 @@ export function App() {
   }
 
   return (
-    <Suspense
-      fallback={
-        <div className="flex h-[100dvh] items-center justify-center bg-[#090d26] text-amber-200 font-baloo tracking-widest">
-          LOADING 3D BIRTHDAY STORY...
-        </div>
-      }
-    >
+    <Suspense fallback={<LoadingScreen label="LOADING 3D BIRTHDAY STORY" />}>
       <CelebrationStoryPage
         reducedMotion={reducedMotion}
         isPageVisible={isPageVisible}

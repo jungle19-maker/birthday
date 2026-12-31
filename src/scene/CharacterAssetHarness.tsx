@@ -33,6 +33,7 @@ import {
 export const CharacterAssetHarness: React.FC = () => {
   const focusMode = new URLSearchParams(window.location.search).get('focus');
   const isFaceFocus = focusMode === 'face';
+  const isFrameFocus = focusMode === 'frames';
   const initialAnim = (() => {
     const raw = new URLSearchParams(window.location.search).get('anim');
     return CHARACTER_ANIMATION_STATES.includes(raw as CharacterAnimationState)
@@ -112,8 +113,12 @@ export const CharacterAssetHarness: React.FC = () => {
             shadows="soft"
             dpr={[1, 2]}
             camera={{
-              position: isFaceFocus ? [0.06, 1.12, 1.06] : [0, 1.8, 5.4],
-              fov: isFaceFocus ? 34 : 42,
+              position: isFaceFocus
+                ? [0.06, 1.12, 1.06]
+                : isFrameFocus
+                  ? [-2.12, 1.56, -0.78]
+                  : [0, 1.8, 5.4],
+              fov: isFaceFocus || isFrameFocus ? 34 : 42,
             }}
             gl={{
               antialias: true,
@@ -171,7 +176,13 @@ export const CharacterAssetHarness: React.FC = () => {
             </Suspense>
 
             <OrbitControls
-              target={isFaceFocus ? [0, 1.07, 0.35] : [0, 0.85, 0]}
+              target={
+                isFaceFocus
+                  ? [0, 1.07, 0.35]
+                  : isFrameFocus
+                    ? [-2.8, 1.55, -2.2]
+                    : [0, 0.85, 0]
+              }
               enableDamping
               dampingFactor={0.08}
               minDistance={0.45}
@@ -183,7 +194,7 @@ export const CharacterAssetHarness: React.FC = () => {
 
         {/* Top-left Status Badge */}
         <div className="pointer-events-none absolute left-4 top-4 rounded-xl bg-slate-950/80 px-4 py-2.5 text-xs border border-white/15 backdrop-blur-md">
-          <p className="font-semibold text-amber-300">Swapnil 3D Asset &amp; Character Harness</p>
+          <p className="font-semibold text-amber-300">Swap ❤️ 3D Asset &amp; Character Harness</p>
           <p className="text-slate-300 mt-0.5">
             {missingPath
               ? `Awaiting external character GLB: ${missingPath}`

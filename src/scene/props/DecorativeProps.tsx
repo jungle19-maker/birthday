@@ -1,11 +1,11 @@
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
-import { DRACO_DECODER_PATH, PROP_ASSETS } from '../assets/assetManifest';
+import { PROP_ASSETS } from '../assets/assetManifest';
+import { useOptimizedGLTF } from '../assets/configureLoaders';
 
-function useExtractedProp(nodeName: string) {
-  const gltf = useGLTF(PROP_ASSETS.decorativeProps.path, DRACO_DECODER_PATH);
+function useExtractedProp(nodeName: string, isLowPower = false) {
+  const gltf = useOptimizedGLTF(PROP_ASSETS.decorativeProps.path);
   return useMemo(() => {
     const found = gltf.scene.getObjectByName(nodeName);
     if (!found) return null;
@@ -13,20 +13,21 @@ function useExtractedProp(nodeName: string) {
     clone.position.set(0, 0, 0);
     clone.traverse((obj) => {
       if ((obj as THREE.Mesh).isMesh) {
-        obj.castShadow = true;
+        obj.castShadow = !isLowPower;
         obj.receiveShadow = true;
       }
     });
     return clone;
-  }, [gltf.scene, nodeName]);
+  }, [gltf.scene, nodeName, isLowPower]);
 }
 
 export const GoldenLanternProp: React.FC<{
   position?: [number, number, number];
   scale?: number;
   glowLight?: boolean;
-}> = ({ position = [0, 0, 0], scale = 1, glowLight = true }) => {
-  const obj = useExtractedProp('GoldenLantern');
+  isLowPower?: boolean;
+}> = ({ position = [0, 0, 0], scale = 1, glowLight = false, isLowPower = false }) => {
+  const obj = useExtractedProp('GoldenLantern', isLowPower);
   if (!obj) return null;
   return (
     <group position={position} scale={scale}>
