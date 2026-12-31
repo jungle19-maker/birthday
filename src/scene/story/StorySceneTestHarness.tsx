@@ -228,8 +228,10 @@ export const StorySceneTestHarness: React.FC = () => {
 
       {sceneId === 7 && (
         <div className="pointer-events-none fixed inset-x-0 bottom-10 z-20 px-4 text-center">
-          <h1 className="font-fredoka text-3xl sm:text-5xl font-bold rainbow-text drop-shadow-lg">
-            HAPPY BIRTHDAY SWAPNIL!
+          <h1 className="font-fredoka text-3xl sm:text-5xl font-bold drop-shadow-lg">
+            <span className="rainbow-text">HAPPY BIRTHDAY SWAP</span>{' '}
+            <span aria-hidden="true">❤️</span>
+            <span className="rainbow-text">!</span>
           </h1>
           <p className="mt-2 mx-auto max-w-xl text-xs sm:text-sm text-amber-100/90">
             Wishing you a 3 January filled with joy, bright dreams, and memories that shine forever.

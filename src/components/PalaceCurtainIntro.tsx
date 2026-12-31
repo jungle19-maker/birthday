@@ -1,12 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Volume2 } from 'lucide-react';
 
 export interface PalaceCurtainIntroProps {
   reducedMotion: boolean;
-  voiceUnlocked: boolean;
-  isMuted: boolean;
-  onUnlockVoice: () => void;
   onCurtainOpened?: () => void;
 }
 
@@ -22,18 +17,8 @@ interface GoldParticle {
   hue: string;
 }
 
-const NARRATION_LINES = [
-  { start: 0.2, end: 2.75, text: 'On this magical 3rd of January…' },
-  { start: 2.75, end: 5.15, text: 'The royal palace curtains rise…' },
-  { start: 5.15, end: 7.75, text: 'To welcome our birthday hero…' },
-  { start: 7.75, end: 9.65, text: 'SWAPNIL' },
-];
-
 export const PalaceCurtainIntro: React.FC<PalaceCurtainIntroProps> = ({
   reducedMotion,
-  voiceUnlocked,
-  isMuted,
-  onUnlockVoice,
   onCurtainOpened,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -186,8 +171,6 @@ export const PalaceCurtainIntro: React.FC<PalaceCurtainIntroProps> = ({
       : 1 - Math.pow(-2 * rawPart + 2, 3) / 2;
   const curtainShellFade = elapsedSec < 7.4 ? 1 : Math.max(0, 1 - (elapsedSec - 7.4) / 2.2);
 
-  const activeLine = NARRATION_LINES.find((l) => elapsedSec >= l.start && elapsedSec < l.end) ?? null;
-
   return (
     <div
       className="pointer-events-none fixed inset-0 z-40 overflow-hidden select-none"
@@ -281,43 +264,6 @@ export const PalaceCurtainIntro: React.FC<PalaceCurtainIntroProps> = ({
 
       {/* Live Shimmering Golden Dust Particles Canvas */}
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
-
-      {/* Synchronized Deep Male Voiceover Subtitle & Audio Unlock Prompt */}
-      <div className="absolute inset-x-0 bottom-[max(5.5rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-2.5 px-4 text-center">
-        <AnimatePresence mode="wait">
-          {activeLine && (
-            <motion.div
-              key={activeLine.text}
-              initial={{ opacity: 0, y: 10, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -8, scale: 0.97 }}
-              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className="max-w-[90vw] sm:max-w-xl rounded-full border border-amber-300/35 bg-[#090514]/80 px-5 py-2 backdrop-blur-md shadow-[0_8px_32px_rgba(0,0,0,0.65)]"
-            >
-              <span
-                className={
-                  activeLine.text === 'SWAPNIL'
-                    ? 'font-fredoka text-lg sm:text-2xl font-bold tracking-[0.28em] text-amber-300'
-                    : 'font-poppins text-xs sm:text-base italic tracking-wide text-amber-100/95'
-                }
-              >
-                {activeLine.text}
-              </span>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {!voiceUnlocked && !isMuted && elapsedSec < 8.5 && (
-          <button
-            type="button"
-            onClick={onUnlockVoice}
-            className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-amber-300/60 bg-amber-400/15 px-4 py-1.5 text-[11px] sm:text-xs font-baloo font-semibold tracking-wider text-amber-200 backdrop-blur-md transition hover:bg-amber-400/25 active:scale-95"
-          >
-            <Volume2 className="h-3.5 w-3.5 text-amber-300 animate-pulse" />
-            <span>TAP TO HEAR ROYAL NARRATOR</span>
-          </button>
-        )}
-      </div>
     </div>
   );
 };

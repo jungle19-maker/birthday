@@ -1,11 +1,13 @@
 // Celebration Music & SFX Engine:
-// - Plays the uploaded Hindi/English Happy Birthday song (/media/audio/birthday-song.mp3)
-//   by default, with seamless toggle/fallback to the synthesized Celesta Birthday melody.
-// - Broadcasts playback time so live synced lyrics & HUD stay locked to the beat.
+// - Plays the remastered "Go Go Go (It's Your Birthday)" track (/media/audio/birthday-song.mp3)
+//   with volume control, smooth fade ramps, mobile unlock handling, and celesta SFX feedback.
+// - Broadcasts live playback time so English lyrics & 90 BPM 3D animations stay beat-locked.
 
-import { BIRTHDAY_SONG_DURATION, BIRTHDAY_SONG_SRC } from '../data/birthdaySongLyrics';
-
-export const VOICE_INTRO_SRC = '/media/audio/palace-intro-voice.mp3';
+import {
+  BIRTHDAY_SONG_DURATION,
+  BIRTHDAY_SONG_SRC,
+  getBeatPulse,
+} from '../data/birthdaySongLyrics';
 
 const NOTE_FREQ: Record<string, number> = {
   C4: 261.63,
@@ -64,7 +66,7 @@ export type TrackMode = 'song' | 'celesta';
 export interface SoundState {
   isPlaying: boolean;
   isMuted: boolean;
-  isDucked: boolean;
+  volume: number;
   trackMode: TrackMode;
   songTime: number;
   songDuration: number;
@@ -77,14 +79,17 @@ class SoundEngine {
   private stepIndex = 0;
 
   private audioEl: HTMLAudioElement | null = null;
-  private voiceEl: HTMLAudioElement | null = null;
   private songTime = 0;
   private songDuration = BIRTHDAY_SONG_DURATION;
   private lastNotifyTime = 0;
 
   private isPlaying = false;
   private isMuted = false;
-  private isDucked = false;
+  private userTurnedOff = false;
+  private unlockBound = false;
+  private volume = 0.8;
+  private displayVolume = 0.8;
+  private fadeRaf: number | null = null;
   private externalPaused = false;
   private trackMode: TrackMode = 'song';
 
@@ -107,7 +112,7 @@ class SoundEngine {
     if (!this.audioEl) {
       const audio = new Audio(BIRTHDAY_SONG_SRC);
       audio.loop = true;
-      audio.preload = 'metadata';
+      audio.preload = 'auto';
       audio.addEventListener('loadedmetadata', () => {
         if (Number.isFinite(audio.duration) && audio.duration > 0) {
           this.songDuration = audio.duration;
@@ -117,7 +122,7 @@ class SoundEngine {
       audio.addEventListener('timeupdate', () => {
         this.songTime = audio.currentTime;
         const now = performance.now();
-        if (now - this.lastNotifyTime > 220) {
+        if (now - this.lastNotifyTime > 110) {
           this.lastNotifyTime = now;
           this.notify();
         }
@@ -138,25 +143,57 @@ class SoundEngine {
 
   private targetGainValue(): number {
     if (this.isMuted || this.externalPaused) return 0;
-    return this.isDucked ? 0.08 : 0.42;
+    return 0.48 * this.volume;
   }
 
   private targetSongVolume(): number {
-    if (this.isMuted || this.externalPaused) return 0;
-    return this.isDucked ? 0.16 : 0.78;
+    if (this.isMuted || this.externalPaused || !this.isPlaying) return 0;
+    return Math.min(1, Math.max(0, this.volume));
   }
 
-  private syncGain() {
+  private rampSongVolume(target: number, durationMs = 260) {
+    if (typeof window === 'undefined' || !this.audioEl) return;
+    if (this.fadeRaf !== null) {
+      window.cancelAnimationFrame(this.fadeRaf);
+      this.fadeRaf = null;
+    }
+    const startVol = this.displayVolume;
+    if (Math.abs(startVol - target) < 0.015 || durationMs <= 0) {
+      this.displayVolume = target;
+      this.audioEl.volume = target;
+      return;
+    }
+    const startMs = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startMs) / durationMs);
+      const ease = 1 - Math.pow(1 - t, 3);
+      const v = startVol + (target - startVol) * ease;
+      this.displayVolume = v;
+      if (this.audioEl) {
+        this.audioEl.volume = Math.min(1, Math.max(0, v));
+      }
+      if (t < 1) {
+        this.fadeRaf = window.requestAnimationFrame(step);
+      } else {
+        this.fadeRaf = null;
+      }
+    };
+    this.fadeRaf = window.requestAnimationFrame(step);
+  }
+
+  private syncGain(immediate = false) {
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(this.targetGainValue(), this.ctx.currentTime, 0.08);
     }
     if (this.audioEl) {
       this.audioEl.muted = this.isMuted;
-      this.audioEl.volume = this.targetSongVolume();
-    }
-    if (this.voiceEl) {
-      this.voiceEl.muted = this.isMuted;
-      this.voiceEl.volume = this.isMuted ? 0 : 0.96;
+      const target = this.targetSongVolume();
+      if (immediate) {
+        this.displayVolume = target;
+        this.audioEl.volume = target;
+      } else {
+        this.rampSongVolume(target, 280);
+      }
     }
   }
 
@@ -190,9 +227,23 @@ class SoundEngine {
     if (this.audioEl && !this.audioEl.paused) {
       this.audioEl.pause();
     }
-    if (this.voiceEl && !this.voiceEl.paused) {
-      this.voiceEl.pause();
-    }
+  }
+
+  private bindMobileUnlock() {
+    if (typeof window === 'undefined' || this.unlockBound) return;
+    this.unlockBound = true;
+    const onUnlock = () => {
+      this.unlockBound = false;
+      window.removeEventListener('pointerdown', onUnlock);
+      window.removeEventListener('touchstart', onUnlock);
+      window.removeEventListener('keydown', onUnlock);
+      if (this.isPlaying && !this.isMuted && !this.userTurnedOff && !this.externalPaused) {
+        this.resumeActiveOutput();
+      }
+    };
+    window.addEventListener('pointerdown', onUnlock, { passive: true });
+    window.addEventListener('touchstart', onUnlock, { passive: true });
+    window.addEventListener('keydown', onUnlock, { passive: true });
   }
 
   private resumeActiveOutput() {
@@ -205,10 +256,8 @@ class SoundEngine {
         this.syncGain();
         if (!this.isMuted && audio.paused) {
           void audio.play().catch(() => {
-            // Fallback to celesta if browser blocks media playback
-            this.trackMode = 'celesta';
-            this.scheduleNextNote();
-            this.notify();
+            // Keep 'song' mode intact and retry cleanly on the user's next tap/click
+            this.bindMobileUnlock();
           });
         }
         return;
@@ -218,6 +267,24 @@ class SoundEngine {
     if (!this.musicTimer) {
       this.scheduleNextNote();
     }
+  }
+
+  /**
+   * High-frequency song time getter for 60fps 3D beat-synced animations.
+   */
+  getLiveSongTime(): number {
+    if (this.audioEl && this.isPlaying && !this.isMuted) {
+      return this.audioEl.currentTime;
+    }
+    return this.songTime;
+  }
+
+  /**
+   * Returns 0..1 rhythmic pulse synced to the active track's 90 BPM beat.
+   */
+  getBeatPulse(): number {
+    if (!this.isPlaying || this.isMuted) return 0;
+    return getBeatPulse(this.getLiveSongTime());
   }
 
   subscribe(cb: (state: SoundState) => void) {
@@ -239,15 +306,31 @@ class SoundEngine {
     return {
       isPlaying: this.isPlaying,
       isMuted: this.isMuted,
-      isDucked: this.isDucked,
+      volume: this.volume,
       trackMode: this.trackMode,
       songTime: this.songTime,
       songDuration: this.songDuration,
     };
   }
 
+  setVolume(vol: number) {
+    const next = Math.min(1, Math.max(0, Number.isFinite(vol) ? vol : 0.8));
+    this.volume = next;
+    if (next > 0 && this.isMuted) {
+      this.isMuted = false;
+      this.userTurnedOff = false;
+      if (!this.isPlaying) {
+        this.isPlaying = true;
+      }
+      this.resumeActiveOutput();
+    }
+    this.syncGain(true);
+    this.notify();
+  }
+
   setMuted(muted: boolean) {
     this.isMuted = muted;
+    this.userTurnedOff = muted;
     this.syncGain();
     if (this.isPlaying && !muted && !this.externalPaused) {
       this.resumeActiveOutput();
@@ -257,11 +340,22 @@ class SoundEngine {
     this.notify();
   }
 
-  setDucked(ducked: boolean) {
-    if (this.isDucked === ducked) return;
-    this.isDucked = ducked;
-    this.syncGain();
-    this.notify();
+  toggleMusic() {
+    this.ensureContext();
+    if (this.isPlaying && !this.isMuted) {
+      this.userTurnedOff = true;
+      this.isPlaying = false;
+      this.pauseActiveOutput();
+      this.syncGain(true);
+      this.notify();
+      return;
+    }
+    this.userTurnedOff = false;
+    this.isMuted = false;
+    if (this.volume <= 0.02) {
+      this.volume = 0.8;
+    }
+    this.startMusic();
   }
 
   setExternalPaused(paused: boolean) {
@@ -299,7 +393,8 @@ class SoundEngine {
     }
   }
 
-  startMusic() {
+  startMusic(force = false) {
+    if (this.userTurnedOff && !force) return;
     this.ensureContext();
     this.isPlaying = true;
     this.syncGain();
@@ -307,44 +402,6 @@ class SoundEngine {
       this.resumeActiveOutput();
     }
     this.notify();
-  }
-
-  /**
-   * Plays the deep male palace narrator introduction (/media/audio/palace-intro-voice.mp3).
-   * Returns true if browser permitted immediate playback, false if waiting for user tap gesture.
-   */
-  async playVoiceIntro(): Promise<boolean> {
-    if (typeof Audio === 'undefined') return false;
-    this.ensureContext();
-    if (!this.voiceEl) {
-      const voice = new Audio(VOICE_INTRO_SRC);
-      voice.preload = 'auto';
-      voice.addEventListener('ended', () => {
-        this.setDucked(false);
-      });
-      this.voiceEl = voice;
-    }
-    this.voiceEl.muted = this.isMuted;
-    this.voiceEl.volume = this.isMuted ? 0 : 0.96;
-    try {
-      if (this.voiceEl.ended) {
-        this.voiceEl.currentTime = 0;
-      }
-      this.setDucked(true);
-      await this.voiceEl.play();
-      return true;
-    } catch {
-      this.setDucked(false);
-      return false;
-    }
-  }
-
-  stopVoiceIntro() {
-    if (this.voiceEl) {
-      this.voiceEl.pause();
-      this.voiceEl.currentTime = 0;
-    }
-    this.setDucked(false);
   }
 
   private scheduleNextNote() {

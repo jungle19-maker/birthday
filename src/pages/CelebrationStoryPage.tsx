@@ -1,24 +1,22 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Sparkles, useGLTF } from '@react-three/drei';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import {
   ArrowLeft,
   Flame,
-  Music2,
   RotateCcw,
   Scissors,
   Sparkles as SparkleIcon,
-  Volume2,
-  VolumeX,
   Wind,
 } from 'lucide-react';
 import * as THREE from 'three';
+import { AnimatedEnglishLyrics } from '../components/AnimatedEnglishLyrics';
+import { MusicControlBar } from '../components/MusicControlBar';
 import { WebGLErrorBoundary } from '../components/shared/WebGLErrorBoundary';
-import { getLyricAtTime } from '../data/birthdaySongLyrics';
 import {
   CHARACTER_ASSET_SPEC,
   DRACO_DECODER_PATH,
@@ -258,7 +256,6 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
   const prevLitCountRef = useRef(0);
   const actionTimersRef = useRef<number[]>([]);
   const finaleBurstTriggeredRef = useRef(false);
-  const userMutedRef = useRef(false);
 
   const scheduleActionTimeout = useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(fn, ms);
@@ -287,19 +284,9 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
     return soundEngine.subscribe(setSoundState);
   }, []);
 
-  // Auto-start Hindi birthday music on first gesture if user landed directly on /celebration
+  // Ensure background song starts smoothly on entry / mobile first gesture unless user turned it off
   useEffect(() => {
-    const ensureMusic = () => {
-      if (!userMutedRef.current && !soundEngine.getState().isPlaying) {
-        soundEngine.startMusic();
-      }
-    };
-    window.addEventListener('pointerdown', ensureMusic, { once: true, passive: true });
-    window.addEventListener('touchstart', ensureMusic, { once: true, passive: true });
-    return () => {
-      window.removeEventListener('pointerdown', ensureMusic);
-      window.removeEventListener('touchstart', ensureMusic);
-    };
+    soundEngine.startMusic();
   }, []);
 
   // Lenis smooth cinematic scrolling + GSAP ScrollTrigger sync
@@ -495,11 +482,6 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
     scheduleActionTimeout(() => setOverrideAnim(null), 1200);
   }, [scheduleActionTimeout]);
 
-  const handleToggleSound = () => {
-    userMutedRef.current = !soundState.isMuted && soundState.isPlaying;
-    soundEngine.toggleMute();
-  };
-
   const handleMissingChar = useCallback((path: string) => {
     setMissingCharPath(path);
   }, []);
@@ -512,7 +494,6 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
   }, []);
 
   const activeMeta = STORY_SCENES.find((s) => s.id === activeScene) ?? STORY_SCENES[0];
-  const activeHindiLyric = !soundState.isMuted ? getLyricAtTime(soundState.songTime) : null;
 
   return (
     <div
@@ -530,7 +511,11 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
         <WebGLErrorBoundary
           fallback={
             <div className="flex h-full flex-col items-center justify-center bg-[#120826] p-6 text-center">
-              <h1 className="font-fredoka text-3xl rainbow-text">HAPPY BIRTHDAY SWAPNIL!</h1>
+              <h1 className="font-fredoka text-3xl">
+                <span className="rainbow-text">HAPPY BIRTHDAY SWAP</span>{' '}
+                <span aria-hidden="true">❤️</span>
+                <span className="rainbow-text">!</span>
+              </h1>
               <p className="mt-2 text-sm text-purple-200">
                 WebGL could not initialize in this browser. Please enable hardware acceleration and reload.
               </p>
@@ -600,33 +585,30 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
                 style={{ width: `${scrollPct}%` }}
               />
             </div>
-            <div className="mt-1.5 flex items-center gap-1.5">
+            <div className="mt-0.5 flex items-center gap-0.5">
               {STORY_SCENES.map((s) => (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => scrollToScene(s.id)}
                   aria-label={`Jump to ${s.tag}`}
-                  className={`h-2 rounded-full transition-all ${
-                    activeScene === s.id
-                      ? 'w-5 bg-amber-300'
-                      : 'w-2 bg-white/30 hover:bg-white/60'
-                  }`}
-                />
+                  className="py-1.5 px-0.5 flex items-center justify-center"
+                >
+                  <span
+                    className={`block h-2 rounded-full transition-all ${
+                      activeScene === s.id
+                        ? 'w-5 bg-amber-300'
+                        : 'w-2 bg-white/30 hover:bg-white/60'
+                    }`}
+                  />
+                </button>
               ))}
             </div>
           </div>
 
-          {/* Right Compact Touch-Friendly Action Cluster */}
+          {/* Right Compact Touch-Friendly Music ON/OFF, Volume & Intro Action Cluster */}
           <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={handleToggleSound}
-              aria-label={soundState.isMuted ? 'Unmute Hindi birthday song' : 'Mute Hindi birthday song'}
-              className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-white/20 bg-slate-950/75 text-amber-200 backdrop-blur-md transition hover:border-amber-300/60 active:scale-95"
-            >
-              {soundState.isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-            </button>
+            <MusicControlBar soundState={soundState} reducedMotion={reducedMotion} />
             <button
               type="button"
               onClick={onBackToIntro}
@@ -639,91 +621,26 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
           </div>
         </div>
 
-        {/* Bottom Story Overlay & Animated Hindi-Only Song */}
+        {/* Bottom Synced English Song Lyrics & Essential Interactive Controls (no subtitles/descriptions) */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center px-3 sm:px-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center">
-          {/* Animated Song in Hindi Only (synchronized with /media/audio/birthday-song.mp3) */}
-          {activeHindiLyric && (
-            <div className="pointer-events-auto mb-2.5 max-w-[94vw] sm:max-w-xl">
-              <AnimatePresence mode="popLayout">
-                <motion.button
-                  key={activeHindiLyric.id}
-                  type="button"
-                  onClick={() => {
-                    if (!soundState.isPlaying) {
-                      soundEngine.startMusic();
-                    }
-                  }}
-                  initial={{ opacity: 0, y: 10, scale: 0.94 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -8, scale: 0.96 }}
-                  transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                  className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-slate-950/75 px-4 py-1.5 backdrop-blur-md shadow-[0_8px_28px_rgba(0,0,0,0.45)]"
-                >
-                  <span className="flex items-end gap-[2.5px] h-3.5" aria-hidden="true">
-                    {[0, 1, 2].map((bar) => (
-                      <motion.span
-                        key={bar}
-                        animate={
-                          reducedMotion || !soundState.isPlaying
-                            ? { height: '6px' }
-                            : { height: ['5px', '14px', '7px', '13px', '5px'] }
-                        }
-                        transition={{
-                          duration: 0.9 + bar * 0.18,
-                          repeat: Infinity,
-                          ease: 'easeInOut',
-                        }}
-                        className="w-[3px] rounded-full"
-                        style={{ backgroundColor: activeHindiLyric.accentColor }}
-                      />
-                    ))}
-                  </span>
-                  <span
-                    className="text-xs sm:text-base font-bold tracking-wide leading-snug"
-                    style={{
-                      fontFamily: 'var(--font-hindi)',
-                      color: activeHindiLyric.accentColor,
-                      textShadow: '0 2px 12px rgba(0,0,0,0.8)',
-                    }}
-                  >
-                    {activeHindiLyric.hindi}
-                  </span>
-                  {!soundState.isPlaying && (
-                    <Music2 className="h-3.5 w-3.5 shrink-0 text-amber-200 animate-pulse" />
-                  )}
-                </motion.button>
-              </AnimatePresence>
-            </div>
-          )}
+          <AnimatedEnglishLyrics
+            soundState={soundState}
+            reducedMotion={reducedMotion}
+            className="mb-2.5"
+          />
 
-          {/* Scene Title & Subtitle (Immediate swap so Chapter 7 finale headline never lags) */}
-          <motion.div
-            key={activeScene}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35 }}
-            className="max-w-2xl px-1"
-          >
-            {activeScene === 7 ? (
-              <>
-                <h1 className="font-fredoka text-2xl sm:text-5xl md:text-6xl font-bold tracking-tight drop-shadow-[0_6px_26px_rgba(0,0,0,0.75)]">
-                  <span className="rainbow-text">HAPPY BIRTHDAY SWAPNIL!</span>
-                </h1>
-                <p className="mt-1.5 sm:mt-2 mx-auto max-w-xl font-poppins text-[11px] sm:text-sm md:text-base text-amber-100/95 leading-relaxed drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
-                  On 3 January, here is to every adventure you chase, every laugh you spark, and a year overflowing with health, courage, and dreams coming true!
-                </p>
-              </>
-            ) : (
-              <>
-                <h2 className="font-fredoka text-xl sm:text-3xl md:text-4xl font-bold text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.8)]">
-                  {activeMeta.title}
-                </h2>
-                <p className="mt-0.5 sm:mt-1 font-poppins text-[11px] sm:text-sm text-purple-100/85 drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
-                  {activeMeta.subtitle}
-                </p>
-              </>
-            )}
-          </motion.div>
+          {activeScene === 7 && (
+            <motion.h1
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35 }}
+              className="mb-1 font-fredoka text-2xl sm:text-5xl md:text-6xl font-bold tracking-tight drop-shadow-[0_6px_26px_rgba(0,0,0,0.75)]"
+            >
+              <span className="rainbow-text">HAPPY BIRTHDAY SWAP</span>{' '}
+              <span aria-hidden="true">❤️</span>
+              <span className="rainbow-text">!</span>
+            </motion.h1>
+          )}
 
           {/* Chapter 4 Interactive Birthday Cake Controls */}
           {activeScene === 4 && (
