@@ -129,15 +129,20 @@ export const BirthdayCakeProp: React.FC<BirthdayCakePropProps> = ({
   }, [gltf.scene, frostingNormal, isLowPower]);
 
   useEffect(() => {
-    const inst = sparklesInstRef.current;
     return () => {
       disposableMats.forEach((m) => m.dispose());
+    };
+  }, [disposableMats]);
+
+  useEffect(() => {
+    const inst = sparklesInstRef.current;
+    return () => {
       inst?.geometry?.dispose();
       if (inst?.material && !Array.isArray(inst.material)) {
         inst.material.dispose();
       }
     };
-  }, [disposableMats]);
+  }, []);
 
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);

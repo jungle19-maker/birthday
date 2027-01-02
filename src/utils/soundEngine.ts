@@ -399,7 +399,9 @@ class SoundEngine {
 
   startMusic(force = false) {
     if (this.userTurnedOff && !force) return;
-    this.ensureContext();
+    if (this.trackMode === 'celesta') {
+      this.ensureContext();
+    }
     this.isPlaying = true;
     this.syncGain();
     if (!this.isMuted && !this.externalPaused) {

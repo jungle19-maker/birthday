@@ -9,7 +9,7 @@ useGLTF.setDecoderPath(DRACO_DECODER_PATH);
 let sharedKtx2Loader: KTX2Loader | null = null;
 let ktx2Initialized = false;
 
-export function getSharedKtx2Loader(): KTX2Loader {
+function getSharedKtx2Loader(): KTX2Loader {
   if (!sharedKtx2Loader) {
     sharedKtx2Loader = new KTX2Loader().setTranscoderPath(BASIS_TRANSCODER_PATH);
   }
@@ -26,7 +26,7 @@ export function initKtx2Support(gl: THREE.WebGLRenderer): void {
   }
 }
 
-export function extendGLTFWithKTX2(loader: GLTFLoader): void {
+function extendGLTFWithKTX2(loader: GLTFLoader): void {
   if (sharedKtx2Loader && ktx2Initialized) {
     loader.setKTX2Loader(sharedKtx2Loader);
   }
@@ -38,10 +38,6 @@ export function useOptimizedGLTF(path: string) {
 
 export function preloadOptimizedGLTF(path: string) {
   useGLTF.preload(path, DRACO_DECODER_PATH, true, extendGLTFWithKTX2);
-}
-
-export function clearGLTF(path: string) {
-  useGLTF.clear(path);
 }
 
 export interface LoadingSnapshot {

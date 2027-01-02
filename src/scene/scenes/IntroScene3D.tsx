@@ -293,7 +293,7 @@ export const IntroScene3D: React.FC<IntroScene3DProps> = ({
     (item: FloatingPhotoFrameItem) => {
       setFocusedPhotoId(item.id ?? null);
       setOverrideAnim('looking_happy');
-      onSelectPhotoCaption?.(item.title ?? 'Swapnil Memory');
+      onSelectPhotoCaption?.(item.title ?? 'Swap Memory');
       scheduleResetOverride(2600);
     },
     [onSelectPhotoCaption, scheduleResetOverride]

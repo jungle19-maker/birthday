@@ -214,7 +214,7 @@ export const FloatingPhotoFrames: React.FC<{
     return DEFAULT_FRAME_SLOTS.map((slot, idx) => ({
       ...slot,
       id: GENERATED_PHOTOS[idx]?.id,
-      photoSrc: GENERATED_PHOTOS[idx]?.src ?? '/media/ai-scenes/ai-intro-stage.webp',
+      photoSrc: GENERATED_PHOTOS[idx]?.src ?? '/media/photos/swapnil-001.webp',
       fullSrc: GENERATED_PHOTOS[idx]?.src,
     }));
   }, [items]);
@@ -329,6 +329,7 @@ export const FloatingPhotoFrames: React.FC<{
       innerAoMat
     );
 
+    let isDisposed = false;
     const entries = resolvedItems.map((item) => {
       const natAspect = resolvePhotoNaturalAspect(item);
       const frameAspect = Math.min(1.52, Math.max(0.65, natAspect));
@@ -337,13 +338,32 @@ export const FloatingPhotoFrames: React.FC<{
       const photoH = Math.sqrt(areaTarget / frameAspect);
 
       const printUrl = resolveGalleryPrintUrl(item, isLowPower);
-      const tex = loader.load(printUrl, (loaded) => {
-        const imgW = loaded.image?.width;
-        const imgH = loaded.image?.height;
-        const trueAspect = imgW && imgH ? imgW / imgH : natAspect;
-        applyUndistortedCoverUV(loaded, trueAspect, frameAspect);
-        loaded.needsUpdate = true;
-      });
+      const fallbackUrl = item.photoSrc;
+      const tex = loader.load(
+        printUrl,
+        (loaded) => {
+          if (isDisposed) return;
+          const imgW = loaded.image?.width;
+          const imgH = loaded.image?.height;
+          const trueAspect = imgW && imgH ? imgW / imgH : natAspect;
+          applyUndistortedCoverUV(loaded, trueAspect, frameAspect);
+          loaded.needsUpdate = true;
+        },
+        undefined,
+        () => {
+          if (isDisposed || fallbackUrl === printUrl) return;
+          loader.load(fallbackUrl, (fb) => {
+            if (isDisposed) {
+              fb.dispose();
+              return;
+            }
+            applyUndistortedCoverUV(fb, natAspect, frameAspect);
+            photoMat.map = fb;
+            photoMat.needsUpdate = true;
+            textures.push(fb);
+          });
+        }
+      );
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = maxAniso;
       tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -537,7 +557,15 @@ export const FloatingPhotoFrames: React.FC<{
       return { object: frameGroup, item, photoMat, wallGlowMat };
     });
 
-    return { entries, geoms, mats, textures };
+    return {
+      entries,
+      geoms,
+      mats,
+      textures,
+      markDisposed: () => {
+        isDisposed = true;
+      },
+    };
   }, [
     gl,
     woodAlbedo,
@@ -564,6 +592,7 @@ export const FloatingPhotoFrames: React.FC<{
 
   useEffect(() => {
     return () => {
+      builtGallery.markDisposed();
       builtGallery.geoms.forEach((g) => g.dispose());
       builtGallery.mats.forEach((m) => m.dispose());
       builtGallery.textures.forEach((t) => t.dispose());

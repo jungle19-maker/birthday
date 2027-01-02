@@ -129,51 +129,23 @@ const FEATURED_DETAILS: Record<
   },
 };
 
-const CHAPTER_TEMPLATES: Record<
-  PhotoChapter,
-  { titlePrefix: string; captions: string[]; dateLabel: string }
-> = {
-  adventures: {
-    titlePrefix: 'Journey Snapshot',
-    captions: [
-      'Exploring new horizons with fearless curiosity and great company.',
-      'Another unforgettable stop along the road — captured in full color.',
-      'Sunlit trails, scenic stops, and stories worth retelling.',
-    ],
-    dateLabel: 'Travel & Trails',
-  },
-  portraits: {
-    titlePrefix: 'Signature Portrait',
-    captions: [
-      'Calm confidence, sharp style, and an unmistakable smile.',
-      'A candid frame celebrating Swapnil’s authentic spirit.',
-      'Golden light and timeless portrait poise.',
-    ],
-    dateLabel: 'Portrait Archive',
-  },
-  festive: {
-    titlePrefix: 'Celebration Vibe',
-    captions: [
-      'Vibrant energy, laughter, and festive memories on repeat.',
-      'Moments filled with warmth, lights, and good cheer.',
-      'Dressed up for joy — making every gathering memorable.',
-    ],
-    dateLabel: 'Festive Moments',
-  },
+const DEFAULT_TEMPLATE = {
+  titlePrefix: 'Birthday Highlight',
+  captions: [
+    'Moments filled with warmth, lights, and good cheer.',
+    'A candid frame celebrating bright memories.',
+  ],
+  dateLabel: 'Swap ❤️ Collection',
 };
 
 export const CURATED_PHOTOS: CuratedPhoto[] = GENERATED_PHOTOS.map((photo, index) => {
   const featured = FEATURED_DETAILS[photo.id];
-  const fallbackChapters: PhotoChapter[] = ['adventures', 'portraits', 'festive'];
-  const chapter = featured?.chapter ?? fallbackChapters[index % fallbackChapters.length];
-  const tmpl = CHAPTER_TEMPLATES[chapter];
-
   return {
     ...photo,
-    title: featured?.title ?? `${tmpl.titlePrefix} #${index + 1}`,
-    caption: featured?.caption ?? tmpl.captions[index % tmpl.captions.length],
-    dateLabel: featured?.dateLabel ?? tmpl.dateLabel,
-    chapter,
+    title: featured?.title ?? `${DEFAULT_TEMPLATE.titlePrefix} #${index + 1}`,
+    caption: featured?.caption ?? DEFAULT_TEMPLATE.captions[index % DEFAULT_TEMPLATE.captions.length],
+    dateLabel: featured?.dateLabel ?? DEFAULT_TEMPLATE.dateLabel,
+    chapter: featured?.chapter ?? 'festive',
   };
 });
 

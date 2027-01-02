@@ -89,16 +89,21 @@ function FairyLightSwag({
   }, [bulbs, dummy]);
 
   useEffect(() => {
+    return () => {
+      cordGeom.dispose();
+    };
+  }, [cordGeom]);
+
+  useEffect(() => {
     const bInst = bulbsInstRef.current;
     const hInst = halosInstRef.current;
     return () => {
-      cordGeom.dispose();
       bInst?.geometry?.dispose();
       if (bInst?.material && !Array.isArray(bInst.material)) bInst.material.dispose();
       hInst?.geometry?.dispose();
       if (hInst?.material && !Array.isArray(hInst.material)) hInst.material.dispose();
     };
-  }, [cordGeom]);
+  }, []);
 
   useFrame((state) => {
     if (reducedMotion || !bulbsInstRef.current || !halosInstRef.current) return;

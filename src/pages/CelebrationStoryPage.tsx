@@ -18,6 +18,7 @@ import { AnimatedBlessingQuote } from '../components/AnimatedBlessingQuote';
 import { AnimatedEnglishLyrics } from '../components/AnimatedEnglishLyrics';
 import { LoadingScreen } from '../components/LoadingScreen';
 import { MusicControlBar } from '../components/MusicControlBar';
+import { PixarTitleText } from '../components/PixarTitleText';
 import { WebGLErrorBoundary } from '../components/shared/WebGLErrorBoundary';
 import { getLyricAtTime } from '../data/birthdaySongLyrics';
 import {
@@ -671,10 +672,8 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
         <WebGLErrorBoundary
           fallback={
             <div className="flex h-full flex-col items-center justify-center bg-[#120826] p-6 text-center">
-              <h1 className="font-fredoka text-3xl">
-                <span className="rainbow-text">HAPPY BIRTHDAY SWAP</span>{' '}
-                <span aria-hidden="true">❤️</span>
-                <span className="rainbow-text">!</span>
+              <h1 className="text-3xl sm:text-5xl">
+                <PixarTitleText text="HAPPY BIRTHDAY SWAP ❤️!" />
               </h1>
               <p className="mt-2 text-sm text-purple-200">
                 WebGL could not initialize in this browser. Please enable hardware acceleration and reload.
@@ -806,11 +805,9 @@ export const CelebrationStoryPage: React.FC<CelebrationStoryPageProps> = ({
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35 }}
-              className="mb-1 font-fredoka text-2xl sm:text-5xl md:text-6xl font-bold tracking-tight drop-shadow-[0_6px_26px_rgba(0,0,0,0.75)]"
+              className="mb-1.5 text-[1.6rem] sm:text-5xl md:text-[3.45rem] max-w-[94vw]"
             >
-              <span className="rainbow-text">HAPPY BIRTHDAY SWAP</span>{' '}
-              <span aria-hidden="true">❤️</span>
-              <span className="rainbow-text">!</span>
+              <PixarTitleText text="HAPPY BIRTHDAY SWAP ❤️!" />
             </motion.h1>
           )}
 

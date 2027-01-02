@@ -247,9 +247,9 @@
     "license": "Apache-2.0 (Three.js / Google Draco / Basis Universal)"
   },
   "existingMedia": {
-    "photosCount": 87,
-    "photoThumbnailsCount": 87,
-    "aiBackdropsCount": 1,
+    "photosCount": 19,
+    "photoThumbnailsCount": 19,
+    "aiBackdropsCount": 0,
     "audioTrack": "/media/audio/birthday-song.mp3"
   }
 }

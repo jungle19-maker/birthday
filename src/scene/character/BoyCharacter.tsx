@@ -243,12 +243,12 @@ export const BoyCharacter: React.FC<BoyCharacterProps> = ({
       };
     }
 
+    const ctrl = new AbortController();
     setAvailability('checking');
-    fetch(modelUrl, { method: 'HEAD' })
+    fetch(modelUrl, { method: 'HEAD', signal: ctrl.signal })
       .then((res) => {
         if (!active) return;
         const contentType = res.headers.get('content-type') || '';
-        // Vite dev server returns 200 text/html SPA fallback for missing files under /public!
         const isGlb =
           res.ok &&
           !contentType.includes('text/html') &&
@@ -260,14 +260,15 @@ export const BoyCharacter: React.FC<BoyCharacterProps> = ({
           onMissingAsset?.(modelUrl);
         }
       })
-      .catch(() => {
-        if (!active) return;
+      .catch((err) => {
+        if (!active || err?.name === 'AbortError') return;
         setAvailability('missing');
         onMissingAsset?.(modelUrl);
       });
 
     return () => {
       active = false;
+      ctrl.abort();
     };
   }, [modelUrl, onMissingAsset]);
 

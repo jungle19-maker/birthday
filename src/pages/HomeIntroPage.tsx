@@ -7,6 +7,7 @@ import { AnimatedEnglishLyrics } from '../components/AnimatedEnglishLyrics';
 import { LoadingScreen } from '../components/LoadingScreen';
 import { MusicControlBar } from '../components/MusicControlBar';
 import { PalaceCurtainIntro } from '../components/PalaceCurtainIntro';
+import { PixarTitleText } from '../components/PixarTitleText';
 import { WebGLErrorBoundary } from '../components/shared/WebGLErrorBoundary';
 import { getLyricAtTime } from '../data/birthdaySongLyrics';
 import { initKtx2Support } from '../scene/assets/configureLoaders';
@@ -164,10 +165,8 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
           fallback={
             <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-b from-[#160b2e] via-[#2b1055] to-[#120826] p-6 text-center">
               <p className="font-baloo text-sm tracking-[0.25em] text-amber-300">3 JANUARY</p>
-              <h1 className="mt-2 font-pacifico text-4xl sm:text-6xl">
-                <span className="rainbow-text">HEY! IT&apos;S SWAP&apos;S</span>{' '}
-                <span aria-hidden="true">❤️</span>{' '}
-                <span className="rainbow-text">DAY!</span>
+              <h1 className="mt-2 text-3xl sm:text-6xl">
+                <PixarTitleText text="HEY! IT'S SWAP'S ❤️ DAY!" />
               </h1>
             </div>
           }
@@ -235,11 +234,9 @@ export const HomeIntroPage: React.FC<HomeIntroPageProps> = ({
               initial={{ opacity: 0, y: 18, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-              className="mt-2.5 sm:mt-3 font-fredoka text-[1.65rem] leading-[1.22] sm:text-5xl md:text-6xl font-bold tracking-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.65)] max-w-[94vw]"
+              className="mt-2.5 sm:mt-3 text-[1.65rem] leading-[1.18] sm:text-5xl md:text-[3.45rem] max-w-[94vw]"
             >
-              <span className="rainbow-text">HEY! IT&apos;S SWAP&apos;S</span>{' '}
-              <span aria-hidden="true">❤️</span>{' '}
-              <span className="rainbow-text">DAY!</span>
+              <PixarTitleText text="HEY! IT'S SWAP'S ❤️ DAY!" />
             </motion.h1>
           )}
         </AnimatePresence>

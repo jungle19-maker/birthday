@@ -11,7 +11,7 @@ const RAINBOW_COLORS = [
   '#ffffff',
 ];
 
-export function prefersReducedMotion(): boolean {
+function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined') return false;
   return (
     document.body.classList.contains('reduce-motion') ||
@@ -45,21 +45,6 @@ export function launchSurpriseExplosion() {
       colors: RAINBOW_COLORS,
     });
   }, 220);
-}
-
-export function burstAtScreenPoint(clientX: number, clientY: number, colors = RAINBOW_COLORS) {
-  if (prefersReducedMotion() || typeof window === 'undefined') return;
-  const x = Math.max(0.05, Math.min(0.95, clientX / window.innerWidth));
-  const y = Math.max(0.05, Math.min(0.95, clientY / window.innerHeight));
-  confetti({
-    particleCount: 38,
-    spread: 72,
-    startVelocity: 28,
-    origin: { x, y },
-    colors,
-    scalar: 0.95,
-    ticks: 130,
-  });
 }
 
 export function launchChorusMicroBurst() {
